@@ -281,7 +281,7 @@ function enterStudent(){
     console.error(e); $("stuView").innerHTML=`<div class="card empty">점수를 불러오지 못했습니다. 공개가 종료되었을 수 있어요.</div>`;
   }));
 }
-function renderStudent(d){
+function renderStudent(d, preview=false){
   const v=$("stuView");
   const notice=cfg.notice?`<div class="notice">${esc(cfg.notice)}</div>`:"";
   if(!d){ v.innerHTML=notice+`<div class="card empty">아직 등록된 점수가 없습니다.<br>선생님께 문의해 주세요.</div>`; return; }
@@ -322,6 +322,12 @@ function renderStudent(d){
       </div>
       <div class="msg" id="stuMsg"></div>
     </div>`;
+  if(preview){
+    v.insertAdjacentHTML("afterbegin",`<div class="notice" style="background:#e5e4fb;display:flex;justify-content:space-between;align-items:center;gap:10px"><span>👁 <b>${esc(d.studentId)} ${esc(d.name)}</b> 학생 화면 미리보기 (버튼은 동작하지 않아요)</span><button id="pvClose" class="btn sm">닫기</button></div>`);
+    v.querySelectorAll("button:not(#pvClose), textarea").forEach(b=>b.disabled=true);
+    $("pvClose").onclick=()=>{ v.style.display="none"; v.innerHTML=""; $("teaView").style.display="block"; };
+    return;
+  }
   const msg=(t,c)=>{ const m=$("stuMsg"); m.textContent=t; m.className="msg "+c; };
   $("ackBtn").onclick=async ()=>{
     try{ await updateDoc(evDoc("scores",me.vhash),{ ack:true, ackAt:serverTimestamp() }); }
@@ -464,14 +470,21 @@ function renderTeacher(){
   const list=rows.filter(r=>classPick==="all"||(classPick==="appeal"?!!r.appeal:r.classNo===classPick))
                  .sort((a,b)=>String(a.studentId).localeCompare(String(b.studentId)));
   if(!list.length){ $("tbl").innerHTML=`<tr><td class="empty">표시할 학생이 없습니다.</td></tr>`; return; }
-  $("tbl").innerHTML=`<thead><tr><th>학번</th><th>이름</th>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}<th>확인</th><th>이의 신청</th><th></th></tr></thead><tbody>`+
+  $("tbl").innerHTML=`<thead><tr><th>학번</th><th>이름</th>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}<th>확인</th><th>이의 신청</th><th></th><th>미리보기</th></tr></thead><tbody>`+
     list.map(r=>`<tr>
       <td>${esc(r.studentId)}</td><td class="l">${esc(r.name)}</td>
       ${cols.map(c=>`<td>${esc(r.scores?.[c]??"")}</td>`).join("")}
       <td>${r.ack?`<span class="state ok">${fmtTime(r.ackAt)||"확인"}</span>`:`<span class="state no">미확인</span>`}</td>
       <td class="ap">${r.appeal?esc(r.appeal):""}</td>
       <td>${r.appeal?`<button class="btn ${r.appealDone?"ghost":""} sm" data-done="${r.vhash}">${r.appealDone?"처리 취소":"처리 완료"}</button>`:""}</td>
+      <td><button class="btn ghost sm" data-pv="${r.vhash}">👁</button></td>
     </tr>`).join("")+`</tbody>`;
+  $("tbl").querySelectorAll("[data-pv]").forEach(b=>b.onclick=()=>{
+    const r=rows.find(x=>x.vhash===b.dataset.pv); if(!r) return;
+    me={ sid:r.studentId, vhash:r.vhash, name:r.name };
+    $("teaView").style.display="none"; $("stuView").style.display="block";
+    renderStudent(r, true); window.scrollTo(0,0);
+  });
   $("tbl").querySelectorAll("[data-done]").forEach(b=>b.onclick=async ()=>{
     const r=rows.find(x=>x.vhash===b.dataset.done); if(!r) return;
     try{ await updateDoc(evDoc("scores",r.vhash),{ appealDone:!r.appealDone }); }catch(e){ console.error(e); alert("변경하지 못했습니다."); }
