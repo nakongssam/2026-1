@@ -546,6 +546,7 @@ function renderTeacher(){
   $("stats").innerHTML=`
     <div class="stat"><b>${rows.length}</b><span>등록 학생</span></div>
     <div class="stat"><b>${rows.filter(r=>r.locked).length}</b><span>접속함 (비번 설정)</span></div>
+    <div class="stat"><b>${rows.filter(r=>!r.locked).length}</b><span>미접속</span></div>
     <div class="stat"><b>${ack}</b><span>확인 완료</span></div>
     <div class="stat"><b>${rows.length-ack}</b><span>미확인</span></div>
     <div class="stat"><b style="color:var(--danger)">${ap}</b><span>처리할 이의</span></div>`;
