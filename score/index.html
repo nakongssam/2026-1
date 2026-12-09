@@ -293,7 +293,7 @@ function renderStudent(d){
     (infos.length?`<div class="infos">${infos.map(k=>`<div><span>${esc(k)}</span><b>${esc(S[k])}</b></div>`).join("")}</div>`:"")+
     scoreCols.map(k=>{ const mx=maxOf(k), v=S[k], low=mx!=null && typeof v==="number" && v<mx && !isTotal(k), rs=reasonFor(k);
       return `<div class="sc ${isTotal(k)?"total":""}"><span class="k">${esc(labelOf(k))}</span><span class="v ${low?"low":""}">${blank(v)?"-":esc(v)}${mx!=null?`<small> / ${mx}</small>`:""}</span></div>`+
-             (rs?`<div class="why">감점 사유: ${esc(rs)}</div>`:"");
+             (rs && low?`<div class="why">감점 사유: ${esc(rs)}</div>`:"");
     }).join("")+
     cols.filter(k=>isNote(k) && !blank(S[k])).map(k=>`<div class="why" style="color:var(--body)">비고: ${esc(S[k])}</div>`).join("");
   const rub=rubricOf();
