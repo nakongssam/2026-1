@@ -120,8 +120,8 @@
     <div id="stuForm">
       <label for="sid">학번 (5자리)</label>
       <input id="sid" inputmode="numeric" maxlength="5" placeholder="예: 10812" autocomplete="off" />
-      <label for="birth">생년월일 6자리 <span style="color:var(--muted);font-weight:500">(비밀번호를 정했다면 비밀번호)</span></label>
-      <input id="birth" type="password" maxlength="30" placeholder="예: 100315" autocomplete="off" />
+      <label for="birth">처음: 생년월일 6자리 · 이후: 비밀번호 4자리</label>
+      <input id="birth" type="password" inputmode="numeric" maxlength="6" placeholder="생년월일 6자리 또는 비밀번호 4자리" autocomplete="off" />
       <button id="stuGo" class="btn full" disabled>점수 확인하기</button>
     </div>
     <div id="teaForm" style="display:none">
@@ -254,6 +254,7 @@ $("stuGo").onclick=async ()=>{
     if(!cfg.open){ $("gateErr").textContent="아직 점수가 공개되지 않았습니다."; return; }
     // 1) 비밀번호로 시도
     if(!/^\d{6}$/.test(key)){
+      if(!/^\d{4}$/.test(key)){ $("gateErr").textContent="처음엔 생년월일 6자리, 비밀번호를 정한 뒤엔 4자리 숫자를 입력해 주세요."; return; }
       const pid=await pwIdOf(sid,key);
       const sc=await getDoc(evDoc("scores",pid));
       if(!sc.exists() || sc.data().studentId!==sid){ $("gateErr").textContent="학번 또는 비밀번호가 일치하지 않습니다."; return; }
@@ -293,7 +294,33 @@ function enterStudent(){
   role="student"; showApp();
   $("teaView").style.display="none"; $("stuView").style.display="block";
   $("who").textContent=`${me.sid} ${me.name}`;
-  subMine();
+  if(me.locked) return subMine();
+  firstSetup();
+}
+// 처음(생년월일) 로그인: 점수는 보여주지 않고 비밀번호 4자리부터 정하게 함
+async function firstSetup(){
+  const v=$("stuView");
+  const snap=await getDoc(evDoc("scores",me.vhash));
+  if(!snap.exists()){ v.innerHTML=`<div class="card empty">아직 등록된 점수가 없습니다.<br>선생님께 문의해 주세요.</div>`; return; }
+  me.data=snap.data();
+  v.innerHTML=`<div class="card" style="max-width:420px;margin:20px auto">
+    <h2>🔒 비밀번호 정하기</h2>
+    <div class="hint" style="text-align:left;margin:0 0 6px">점수를 보기 전에 <b>숫자 4자리 비밀번호</b>를 정해 주세요.<br>다음부터는 <b>학번 + 비밀번호 4자리</b>로 들어와요. 생년월일로는 다시 들어올 수 없어요.<br>잊어버리면 선생님께 초기화를 요청하세요.</div>
+    <div class="field"><input id="fpw1" type="password" inputmode="numeric" maxlength="4" placeholder="비밀번호 4자리" autocomplete="new-password" /></div>
+    <div class="field"><input id="fpw2" type="password" inputmode="numeric" maxlength="4" placeholder="비밀번호 4자리 다시 입력" autocomplete="new-password" /></div>
+    <button id="fpwBtn" class="btn full">비밀번호 정하고 점수 보기</button>
+    <div class="msg" id="fpwMsg"></div>
+  </div>`;
+  const say=(t,c)=>{ $("fpwMsg").textContent=t; $("fpwMsg").className="msg "+c; };
+  $("fpwBtn").onclick=async ()=>{
+    const a=$("fpw1").value.trim(), b=$("fpw2").value.trim();
+    if(!/^\d{4}$/.test(a)) return say("숫자 4자리로 정해 주세요.","err");
+    if(a!==b) return say("두 번 입력한 비밀번호가 다릅니다.","err");
+    $("fpwBtn").disabled=true; $("fpwBtn").textContent="저장 중…";
+    try{ await setPassword(a); }
+    catch(e){ console.error(e); say("저장하지 못했습니다. 잠시 후 다시 시도해 주세요.","err"); $("fpwBtn").disabled=false; $("fpwBtn").textContent="비밀번호 정하고 점수 보기"; }
+  };
+  onEnter("fpw2","fpwBtn");
 }
 function subMine(){
   unsub.forEach(f=>f()); unsub=[];
@@ -358,10 +385,10 @@ function renderStudent(d, preview=false){
       </div>
       <div class="msg" id="stuMsg"></div>
     </div>
-    ${`<div class="card"><details ${preview?"open":""}><summary>🔒 비밀번호 ${me.locked?"변경":"설정"}하기</summary>
-      <div class="hint" style="text-align:left;margin:0 0 8px">${me.locked?"지금 비밀번호로 로그인되어 있어요.":"비밀번호를 정하면 다음부터 <b>생년월일로는 들어올 수 없고</b> 비밀번호로만 들어올 수 있어요."} 6자 이상, 숫자만으로는 만들 수 없어요(영문·숫자 섞기). 잊어버리면 선생님께 초기화를 요청하세요.</div>
-      <div class="field"><input id="npw1" type="password" maxlength="30" placeholder="새 비밀번호" autocomplete="new-password" /></div>
-      <div class="field"><input id="npw2" type="password" maxlength="30" placeholder="새 비밀번호 확인" autocomplete="new-password" /></div>
+    ${`<div class="card"><details ${preview?"open":""}><summary>🔒 비밀번호 바꾸기</summary>
+      <div class="hint" style="text-align:left;margin:0 0 8px">숫자 4자리로 바꿀 수 있어요. 잊어버리면 선생님께 초기화를 요청하세요.</div>
+      <div class="field"><input id="npw1" type="password" inputmode="numeric" maxlength="4" placeholder="새 비밀번호 4자리" autocomplete="new-password" /></div>
+      <div class="field"><input id="npw2" type="password" inputmode="numeric" maxlength="4" placeholder="새 비밀번호 4자리 확인" autocomplete="new-password" /></div>
       <div class="row" style="margin-top:8px"><button id="npwBtn" class="btn sm">비밀번호 저장</button></div>
       <div class="msg" id="npwMsg"></div>
     </details></div>`}`;
@@ -375,10 +402,9 @@ function renderStudent(d, preview=false){
   $("npwBtn").onclick=async ()=>{
     const a=$("npw1").value, b=$("npw2").value, m=$("npwMsg");
     const say=(t,c)=>{ m.textContent=t; m.className="msg "+c; };
-    if(a.length<6) return say("6자 이상으로 정해 주세요.","err");
-    if(/^\d+$/.test(a)) return say("숫자만으로는 만들 수 없어요. 영문을 섞어 주세요.","err");
+    if(!/^\d{4}$/.test(a)) return say("숫자 4자리로 정해 주세요.","err");
     if(a!==b) return say("두 비밀번호가 다릅니다.","err");
-    if(!confirm("이 비밀번호로 저장할까요?\n저장하면 생년월일로는 들어올 수 없어요.")) return;
+    if(!confirm("이 비밀번호로 바꿀까요?")) return;
     $("npwBtn").disabled=true;
     try{ const r=await setPassword(a); alert(r==="same"?"지금과 같은 비밀번호예요.":"비밀번호를 저장했어요. 다음부터 학번과 이 비밀번호로 들어오세요."); }
     catch(e){ console.error(e); say("저장하지 못했습니다. 잠시 후 다시 시도해 주세요.","err"); $("npwBtn").disabled=false; }
