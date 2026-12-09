@@ -102,6 +102,12 @@
   .msg.ok{ color:var(--ok); } .msg.err{ color:var(--danger); }
   .field{ margin-top:10px; }
   .field label{ margin:0 0 5px; }
+  .modal{ position:fixed; inset:0; background:rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; padding:16px; z-index:50; }
+  .mbox{ background:var(--surface); border-radius:16px; padding:20px; width:100%; max-width:460px; max-height:90vh; overflow:auto; }
+  .mbox h2{ margin:0 0 12px; font-size:1.05rem; color:var(--ink); }
+  .mbox .switch input{ transform:none; }
+  .reply{ background:#eef0ff; border-radius:10px; padding:10px 12px; margin-top:12px; font-size:.9rem; color:var(--ink); white-space:pre-wrap; }
+  .reply .rh{ font-weight:800; margin-bottom:4px; }
   td.lowc{ color:var(--danger); font-weight:700; }
   td .rs{ font-size:.72rem; font-weight:500; color:var(--danger); white-space:normal; max-width:180px; line-height:1.35; margin-top:2px; }
   #tbl td.ap{ max-width:220px; }
@@ -361,7 +367,7 @@ function renderStudent(d, preview=false){
     cols.filter(k=>isNote(k) && !blank(S[k])).map(k=>`<div class="why" style="color:var(--body)">비고: ${esc(S[k])}</div>`).join("");
   const rub=rubricOf();
   const rubric = rub ? `<div class="card"><details><summary>📋 채점 기준표 보기</summary>${rubricHtml(rub)}</details></div>` : "";
-  const st = d.appeal ? (d.appealDone?`<span class="state done">이의 처리 완료</span>`:`<span class="state ap">이의 신청함</span>`)
+  const st = d.appeal ? (d.appealDone?`<span class="state done">${d.reply?"답변 완료":"이의 처리 완료"}</span>`:`<span class="state ap">이의 신청함</span>`)
            : d.ack ? `<span class="state ok">확인 완료 ${fmtTime(d.ackAt)}</span>` : `<span class="state no">미확인</span>`;
   v.innerHTML = notice + `
     <div class="card">
@@ -379,6 +385,7 @@ function renderStudent(d, preview=false){
         <label for="apTxt">이의 신청 (점수에 이상이 있을 때만)</label>
         <textarea id="apTxt" rows="3" maxlength="500" placeholder="어떤 항목이 왜 다른지 적어 주세요.">${esc(d.appeal||"")}</textarea>
       </div>
+      ${d.reply?`<div class="reply"><div class="rh">💬 선생님 답변 ${d.replyResult?`<span class="state ${d.replyResult==="점수 수정"?"ok":"done"}">${esc(d.replyResult)}</span>`:""} <span style="color:var(--muted);font-weight:500;font-size:.8rem">${fmtTime(d.replyAt)}</span></div><div>${esc(d.reply)}</div></div>`:""}
       <div class="row" style="margin-top:8px">
         <button id="apBtn" class="btn ghost sm">이의 신청 저장</button>
         ${d.appeal?`<button id="apDel" class="btn danger sm">이의 신청 취소</button>`:""}
@@ -511,6 +518,7 @@ $("fileIn").onchange=async (e)=>{
           studentId:r.sid, classNo:classOf(r.sid), name:r.name, scores:r.scores,
           ack: same ? !!p.ack : false, ackAt: same ? (p.ackAt||null) : null,
           appeal: p?.appeal||"", appealAt: p?.appealAt||null, appealDone: !!p?.appealDone,
+          ...(p?.reply?{ reply:p.reply, replyResult:p.replyResult||"", replyAt:p.replyAt||null }:{}),
           updatedAt: serverTimestamp(),
         });
       }
@@ -561,7 +569,7 @@ function renderTeacher(){
       ${scoreCols.map(c=>{ const v=r.scores?.[c], mx=maxOf(c), low=mx!=null&&!isTotal(c)&&typeof v==="number"&&v<mx, rs=reasonOf(r,c);
         return `<td class="${low?"lowc":""}" ${rs?`title="${esc(rs)}"`:""}>${isTotal(c)?`<b>${esc(v??"")}</b>`:esc(v??"")}${low&&rs?`<div class="rs">${esc(rs)}</div>`:""}</td>`; }).join("")}
       <td>${r.ack?`<span class="state ok">${fmtTime(r.ackAt)||"확인"}</span>`:`<span class="state no">미확인</span>`}</td>
-      <td class="ap">${r.appeal?`${esc(r.appeal)}<div><button class="btn ${r.appealDone?"ghost":""} sm" style="margin-top:4px" data-done="${r.vhash}">${r.appealDone?"처리 취소":"처리 완료"}</button></div>`:""}</td>
+      <td class="ap">${r.appeal?`${esc(r.appeal)}${r.reply?`<div class="rs" style="color:var(--accent)">↳ ${esc(r.replyResult||"")} ${esc(r.reply)}</div>`:""}<div><button class="btn ${r.reply?"ghost":""} sm" style="margin-top:4px" data-reply="${r.vhash}">${r.reply?"답변 수정":"답변하기"}</button></div>`:""}</td>
       <td>${r.locked?`<button class="btn ghost sm" data-reset="${r.vhash}" title="비밀번호 초기화 → 다시 생년월일로 로그인">초기화</button>`:""}</td>
       <td><button class="btn ghost sm" data-pv="${r.vhash}">👁</button></td>
     </tr>`).join("")+`</tbody>`;
@@ -587,17 +595,55 @@ function renderTeacher(){
     $("teaView").style.display="none"; $("stuView").style.display="block";
     renderStudent(r, true); window.scrollTo(0,0);
   });
-  $("tbl").querySelectorAll("[data-done]").forEach(b=>b.onclick=async ()=>{
-    const r=rows.find(x=>x.vhash===b.dataset.done); if(!r) return;
-    try{ await updateDoc(evDoc("scores",r.vhash),{ appealDone:!r.appealDone }); }catch(e){ console.error(e); alert("변경하지 못했습니다."); }
-  });
+  $("tbl").querySelectorAll("[data-reply]").forEach(b=>b.onclick=()=>openReply(rows.find(x=>x.vhash===b.dataset.reply)));
+}
+
+/* ===== 이의 신청 답변 ===== */
+function openReply(r){
+  if(!r) return;
+  const cols=cfg.columns?.length?cfg.columns:Object.keys(r.scores||{});
+  const pts=cols.filter(c=>maxOf(c)!=null && !isTotal(c)), tot=cols.find(isTotal);
+  const m=$("rpModal");
+  m.innerHTML=`<div class="mbox">
+    <h2>${esc(r.studentId)} ${esc(r.name)} · 이의 신청 답변</h2>
+    <div class="reply" style="margin:0 0 12px;background:var(--danger-soft);color:var(--danger)"><b>학생 의견</b><div>${esc(r.appeal)}</div></div>
+    <label>결과</label>
+    <div class="row"><label class="switch" style="margin:0"><input type="radio" name="rpRes" value="점수 수정" ${r.replyResult==="점수 수정"?"checked":""}/> 점수 수정</label>
+      <label class="switch" style="margin:0 0 0 16px"><input type="radio" name="rpRes" value="점수 유지" ${r.replyResult!=="점수 수정"?"checked":""}/> 점수 유지</label></div>
+    <div id="rpScores" style="margin-top:10px">${pts.map(c=>`<div class="sc" style="padding:6px 2px"><span class="k">${esc(labelOf(c))}</span><span><input type="number" data-col="${esc(c)}" value="${esc(r.scores?.[c]??"")}" style="width:80px;padding:6px 8px;text-align:right" /> <small style="color:var(--muted)">/ ${maxOf(c)}</small></span></div>`).join("")}
+      ${tot?`<div class="sc total" style="padding:8px 10px"><span class="k">${esc(labelOf(tot))}</span><span class="v" id="rpTot">${esc(r.scores?.[tot]??"")}</span></div>`:""}</div>
+    <label for="rpTxt">답변</label>
+    <textarea id="rpTxt" rows="3" maxlength="500" placeholder="예: 확인 결과 실행 기록이 있어 설계 점수를 30점으로 수정했습니다.">${esc(r.reply||"")}</textarea>
+    <div class="row" style="margin-top:12px;justify-content:flex-end"><button id="rpCancel" class="btn ghost sm">취소</button><button id="rpSave" class="btn sm">답변 저장</button></div>
+    <div class="msg" id="rpMsg"></div></div>`;
+  m.style.display="flex";
+  const inputs=[...m.querySelectorAll("input[data-col]")];
+  const showScores=()=>{ $("rpScores").style.display=m.querySelector('input[name=rpRes]:checked').value==="점수 수정"?"block":"none"; };
+  m.querySelectorAll('input[name=rpRes]').forEach(x=>x.onchange=showScores); showScores();
+  inputs.forEach(x=>x.oninput=()=>{ if($("rpTot")) $("rpTot").textContent=inputs.reduce((a,i)=>a+(+i.value||0),0); });
+  $("rpCancel").onclick=()=>{ m.style.display="none"; };
+  $("rpSave").onclick=async ()=>{
+    const res=m.querySelector('input[name=rpRes]:checked').value, txt=$("rpTxt").value.trim();
+    if(!txt) { $("rpMsg").textContent="답변을 적어 주세요."; $("rpMsg").className="msg err"; return; }
+    const upd={ reply:txt, replyResult:res, replyAt:serverTimestamp(), appealDone:true };
+    if(res==="점수 수정"){
+      const sc={ ...(r.scores||{}) }; let bad=false;
+      inputs.forEach(i=>{ const c=i.dataset.col, v=Number(i.value); if(i.value===""||isNaN(v)||v<0||v>maxOf(c)) bad=true; sc[c]=v; });
+      if(bad){ $("rpMsg").textContent="점수는 0 ~ 만점 사이 숫자로 입력해 주세요."; $("rpMsg").className="msg err"; return; }
+      if(tot) sc[tot]=pts.reduce((a,c)=>a+sc[c],0);
+      if(JSON.stringify(sc)!==JSON.stringify(r.scores)){ upd.scores=sc; upd.ack=false; upd.ackAt=null; }
+    }
+    $("rpSave").disabled=true;
+    try{ await updateDoc(evDoc("scores",r.vhash),upd); m.style.display="none"; }
+    catch(e){ console.error(e); $("rpMsg").textContent="저장하지 못했습니다."; $("rpMsg").className="msg err"; $("rpSave").disabled=false; }
+  };
 }
 
 $("exBtn").onclick=()=>{
   if(!rows.length) return alert("등록된 점수가 없습니다.");
   const cols=cfg.columns?.length?cfg.columns:[...new Set(rows.flatMap(r=>Object.keys(r.scores||{})))];
-  const toRow=(r)=>[r.studentId, r.name, ...cols.map(c=>r.scores?.[c]??""), r.ack?"확인":"미확인", fmtTime(r.ackAt), r.appeal||"", r.appeal?(r.appealDone?"처리 완료":"미처리"):""];
-  const head=["학번","이름",...cols,"확인","확인 시각","이의 신청","이의 처리"];
+  const toRow=(r)=>[r.studentId, r.name, ...cols.map(c=>r.scores?.[c]??""), r.ack?"확인":"미확인", fmtTime(r.ackAt), r.appeal||"", r.appeal?(r.reply?(r.replyResult||"답변"):"미답변"):"", r.reply||""];
+  const head=["학번","이름",...cols,"확인","확인 시각","이의 신청","처리 결과","교사 답변"];
   const wb=XLSX.utils.book_new();
   const sorted=[...rows].sort((a,b)=>String(a.studentId).localeCompare(String(b.studentId)));
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([head,...sorted.map(toRow)]),"전체");
@@ -608,5 +654,6 @@ $("exBtn").onclick=()=>{
   XLSX.writeFile(wb,`수행평가_확인현황_${new Date().toISOString().slice(0,10)}.xlsx`);
 };
 </script>
+<div id="rpModal" class="modal" style="display:none"></div>
 </body>
 </html>
