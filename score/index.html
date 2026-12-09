@@ -190,6 +190,7 @@ const RESERVED = ["학번","이름","성명","반","번호"];
 const isTotal = (k)=>/합계|총점|총합|환산/.test(k);
 const maxOf = (k)=>{ const m=String(k).match(/\((\d+)\)\s*$/); return m?+m[1]:null; };   // "웹앱 설계 (30)" → 30
 const labelOf = (k)=>String(k).replace(/\s*\(\d+\)\s*$/,"").trim();
+const HIDE_FOR_STUDENT = ["페이지 이름"];   // 학생 화면에서 숨길 열
 const isReason = (k)=>/사유$/.test(k);
 const isNote = (k)=>/^비고$/.test(k);
 const blank = (v)=>v===undefined||v===null||String(v).trim()==="";
@@ -286,7 +287,7 @@ function renderStudent(d){
   if(!d){ v.innerHTML=notice+`<div class="card empty">아직 등록된 점수가 없습니다.<br>선생님께 문의해 주세요.</div>`; return; }
   const S=d.scores||{};
   const cols=(cfg.columns?.length?cfg.columns:Object.keys(S)).filter(k=>k in S);
-  const infos=cols.filter(k=>maxOf(k)==null && !isReason(k) && !isNote(k) && !isTotal(k) && !blank(S[k]));
+  const infos=cols.filter(k=>!HIDE_FOR_STUDENT.includes(k) && maxOf(k)==null && !isReason(k) && !isNote(k) && !isTotal(k) && !blank(S[k]));
   const reasonFor=(k)=>{ const i=cols.indexOf(k), nx=cols[i+1]; return nx && isReason(nx) && !blank(S[nx]) ? S[nx] : ""; };
   const scoreCols=cols.filter(k=>maxOf(k)!=null || isTotal(k));
   const items=
