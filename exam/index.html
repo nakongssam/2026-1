@@ -556,7 +556,8 @@ $("fileIn").onchange=async (e)=>{
         const p=prev[r.sid]; const lk=!p && linked[r.sid];
         const target=p?p.vhash:(lk||r.vhash);
         if(lk) batch.set(evDoc("locks",r.vhash),{ locked:true });
-        const same=p && JSON.stringify(p.scores||{})===JSON.stringify(r.scores);
+        const norm=(o)=>JSON.stringify(Object.keys(o||{}).sort().map(k=>[k,o[k]]));   // 키 순서와 무관하게 비교
+        const same=p && norm(p.scores)===norm(r.scores);
         if(p && !same) changed++;
         batch.set(evDoc("scores",target),{ ...(p?.locked?{ locked:true, movedFrom:p.movedFrom||"" }:lk?{ locked:true, movedFrom:"" }:{}),
           studentId:r.sid, classNo:classOf(r.sid), name:r.name, scores:r.scores,
