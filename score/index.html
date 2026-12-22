@@ -152,7 +152,7 @@
   <div id="teaView" style="display:none">
     <div class="card">
       <h2>공개 설정</h2>
-      <label class="switch"><input type="checkbox" id="openTgl" /> <span id="openLbl">학생 비공개</span></label>
+      <label class="switch"><input type="checkbox" id="openTgl" /> <span id="openLbl">학생에게 공개하기 (지금 비공개)</span></label>
       <label class="switch" style="margin-top:8px"><input type="checkbox" id="hideTaskTgl" /> <span>학생 화면에서 수행평가 점수 숨기기 (시험 점수만 보이기)</span></label>
       <div class="row" style="margin-top:8px"><button id="resetAckBtn" class="btn danger sm">학생 확인·이의 신청 기록 초기화</button></div>
       <div class="field"><label for="cfgTitle">제목</label><input id="cfgTitle" placeholder="예: 2학기 기술 수행평가" /></div>
@@ -459,7 +459,7 @@ function enterTeacher(){
   $("who").textContent="교사 모드"; showApp();
   unsub.push(onSnapshot(evDoc("config","main"), s=>{
     cfg={ open:false, title:"", notice:"", columns:[], ...(s.exists()?s.data():{}) };
-    $("openTgl").checked=!!cfg.open; $("openLbl").textContent=cfg.open?"학생 공개 중":"학생 비공개";
+    $("openTgl").checked=!!cfg.open; $("openLbl").textContent=cfg.open?"학생에게 공개 중 (체크 해제하면 비공개)":"학생에게 공개하기 (지금 비공개)";
     if(document.activeElement!==$("cfgTitle")) $("cfgTitle").value=cfg.title||"";
     if(document.activeElement!==$("cfgNotice")) $("cfgNotice").value=cfg.notice||"";
     $("hideTaskTgl").checked=!!cfg.hideTask;
