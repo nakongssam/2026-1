@@ -199,6 +199,7 @@ const firebaseConfig = {
   appId: "1:651427691407:web:2c7530ff9b8035428469fa",
 };
 const TEACHER_EMAIL = "hn9193@gmail.com";
+const LINK_EV = null;   // 비밀번호를 이어받을 이전 평가 네임스페이스 (있으면 같은 비밀번호로 로그인)
 const EV = "tech-score-2026";               // 수행평가 전용 네임스페이스 (students 명부만 공유)
 const RESERVED = ["학번","이름","성명","반","번호"];
 const isTotal = (k)=>/합계|총점|총합|환산/.test(k);
@@ -546,13 +547,18 @@ $("fileIn").onchange=async (e)=>{
     // 항목 순서: 기존 순서 + 새 항목
     const order=[...(cfg.columns||[])]; cols.forEach(o=>{ if(!order.includes(o.h)) order.push(o.h); });
     let changed=0;
+    // 이전 평가에서 비밀번호를 정한 학생은 같은 문서 id(비밀번호 해시)로 넣어 같은 비밀번호로 들어오게 함
+    const linked={};
+    if(LINK_EV){ (await getDocs(collection(db,"events",LINK_EV,"scores"))).forEach(d=>{ const x=d.data(); if(x.locked) linked[String(x.studentId)]=d.id; }); }
     for(let i=0;i<recs.length;i+=400){
       const batch=writeBatch(db);
       for(const r of recs.slice(i,i+400)){
-        const p=prev[r.sid]; const target=p?p.vhash:r.vhash;
+        const p=prev[r.sid]; const lk=!p && linked[r.sid];
+        const target=p?p.vhash:(lk||r.vhash);
+        if(lk) batch.set(evDoc("locks",r.vhash),{ locked:true });
         const same=p && JSON.stringify(p.scores||{})===JSON.stringify(r.scores);
         if(p && !same) changed++;
-        batch.set(evDoc("scores",target),{ ...(p?.locked?{ locked:true, movedFrom:p.movedFrom||"" }:{}),
+        batch.set(evDoc("scores",target),{ ...(p?.locked?{ locked:true, movedFrom:p.movedFrom||"" }:lk?{ locked:true, movedFrom:"" }:{}),
           studentId:r.sid, classNo:classOf(r.sid), name:r.name, scores:r.scores,
           ack: same ? !!p.ack : false, ackAt: same ? (p.ackAt||null) : null,
           appeal: p?.appeal||"", appealAt: p?.appealAt||null, appealDone: !!p?.appealDone,
