@@ -315,7 +315,7 @@ function renderStudent(d, preview=false){
     </div>`;
   if(preview){
     const list=pvList, i=list.indexOf(d), go=(k)=>{ if(list[k]){ renderStudent(list[k],true); window.scrollTo(0,0); } };
-    v.insertAdjacentHTML("afterbegin",`<div class="notice" style="background:#e5e4fb"><div class="row" style="justify-content:space-between"><b>👀 학생 화면 미리보기</b><button id="pvClose" class="btn sm">닫기</button></div>
+    v.insertAdjacentHTML("afterbegin",`<div class="notice" style="background:#e5e4fb;white-space:normal"><div class="row" style="justify-content:space-between"><b>👀 학생 화면 미리보기</b><button id="pvClose" class="btn sm">닫기</button></div>
       <div class="row" style="margin-top:8px;flex-wrap:nowrap"><button id="pvPrev" class="btn ghost sm" ${i<=0?"disabled":""}>이전</button><select id="pvSel" style="flex:1;min-width:0;padding:8px;border-radius:9px;font:inherit">${list.map((x,k)=>`<option value="${k}" ${k===i?"selected":""}>${esc(x.studentId)} ${esc(x.name)}</option>`).join("")}</select><button id="pvNext" class="btn ghost sm" ${i>=list.length-1?"disabled":""}>다음</button></div></div>`);
     ["ackBtn","apBtn","apTxt"].forEach(x=>$(x).disabled=true);
     $("pvPrev").onclick=()=>go(i-1); $("pvNext").onclick=()=>go(i+1); $("pvSel").onchange=(e)=>go(+e.target.value);
