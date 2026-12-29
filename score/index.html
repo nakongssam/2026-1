@@ -158,14 +158,16 @@
   </div>
   <div id="stuView" style="display:none"></div>
   <div id="teaView" style="display:none">
+    <div class="seg" style="margin-bottom:14px"><button id="grpB" class="on">8~13반</button><button id="grpA">1~7반</button></div>
     <div class="card">
       <h2>학생 화면 미리보기</h2>
       <div class="hint" style="text-align:left;margin:0 0 10px">학생이 보게 될 화면입니다. 미리보기에서는 아무것도 저장되지 않습니다.</div>
       <button id="pvBtn" class="btn sm">👀 미리보기</button>
       <div class="msg" id="pvMsg"></div>
+      <div class="msg err" id="missMsg"></div>
     </div>
     <div class="card">
-      <h2>학생에게 열기</h2>
+      <h2><span class="grpNm"></span> 학생에게 열기</h2>
       <label class="switch"><input type="checkbox" id="openTgl" /> <span id="openLbl"></span></label>
       <div class="hint" style="text-align:left">열면 수행평가와 2회고사 점수 화면은 함께 닫힙니다. 점수 자료는 지워지지 않습니다.</div>
       <div class="row" style="margin-top:10px"><span id="ptState" class="who"></span><button id="ptClose" class="btn danger sm" style="display:none">점수 화면 지금 닫기</button></div>
@@ -174,7 +176,7 @@
       <div class="msg" id="cfgMsg"></div>
     </div>
     <div class="card">
-      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">확인 현황</h2>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0"><span class="grpNm"></span> 확인 현황</h2>
         <div class="row"><button id="rfBtn" class="btn ghost sm">새로고침</button><button id="exBtn" class="btn ghost sm">⬇️ 내려받기</button></div></div>
       <div class="tblwrap" style="margin-bottom:14px"><table id="sum"></table></div>
       <div class="chips" id="chips"></div>
@@ -206,7 +208,7 @@ const TEACHER_EMAIL = "hn9193@gmail.com";
 // 키워드는 점수와 다른 저장소에 있고 API가 본인 것만 돌려준다. 이 화면의 학생 쪽 코드는 점수 문서를 읽지 않는다.
 const API = "https://tqdkwptubovtcxpinmgi.supabase.co/functions/v1/tech-record";
 const POINT_EVS = ["tech-exam-2026","tech-score-2026"];   // 점수 화면. 이 화면을 열면 함께 닫는다.
-const DEFAULT_NOTICE = "2학기 기술 과세특에 들어간 활동 주제와 키워드예요. 내가 한 활동이 맞는지 확인해 주세요.\n맞으면 '확인했어요'를 누르고, 다른 점이 있으면 12월 29일(화)까지 적어 주세요.";
+const DEFAULT_NOTICE = "2학기 기술 과세특에 들어간 활동 주제와 키워드예요. 내가 한 활동이 맞는지 확인해 주세요.\n맞으면 '확인했어요'를 누르고, 다른 점이 있으면 12월 30일(수)까지 적어 주세요.";
 
 const app = initializeApp(firebaseConfig);
 let db; try{ db=initializeFirestore(app,{experimentalAutoDetectLongPolling:true}); }catch(e){ db=getFirestore(app); }
@@ -222,7 +224,7 @@ const $=(id)=>document.getElementById(id);
 const esc=(s)=>String(s??"").replace(/[&<>"]/g,(c)=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
 const fmtTime=(t)=>{ const d=t?new Date(t):null; return d ? `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}` : ""; };
 
-let role=null, me=null, cfg={}, rows=[], points={}, classPick="all", stPick="all", unsub=[], pvList=[], names={};
+let role=null, me=null, cfg={}, all=[], cfgs={ 1:{}, 2:{} }, grp=1, rows=[], points={}, classPick="all", stPick="all", unsub=[], pvList=[], names={};
 
 /* ===== 입장 ===== */
 function seg(t){ $("segStu").classList.toggle("on",!t); $("segTea").classList.toggle("on",t); $("stuForm").style.display=t?"none":"block"; $("teaForm").style.display=t?"block":"none"; $("gateErr").textContent=""; }
@@ -259,7 +261,7 @@ onEnter("sid","stuGo"); onEnter("birth","stuGo"); onEnter("email","teaGo"); onEn
 $("outBtn").onclick=()=>{
   unsub.forEach(f=>f()); unsub=[];
   if(role==="teacher") signOut(auth);
-  role=null; me=null; rows=[];
+  role=null; me=null; rows=[]; all=[];
   ["sid","birth","email","pw"].forEach(id=>$(id).value="");
   $("stuView").innerHTML=""; $("app").style.display="none"; $("gate").style.display="flex";
 };
@@ -335,7 +337,7 @@ const say=(id,t,c="")=>{ $(id).textContent=t; $(id).className="msg "+c; };
 const fail=(id,e,t)=>{ console.error(e); say(id, t, "err"); };
 function enterTeacher(){
   role="teacher"; showApp(); $("teaView").style.display="block"; $("stuView").style.display="none";
-  $("who").textContent="교사 모드"; renderCfg(); renderTeacher();
+  $("who").textContent="교사 모드"; pickGroup();
   (async ()=>{
     try{ (await getDocs(collection(db,"students"))).forEach(d=>{ names[String(d.data().studentId||"")]=d.data().name||""; }); }
     catch(e){ fail("pvMsg",e,"학생 이름을 불러오지 못해 학번만 보입니다."); }
@@ -346,8 +348,20 @@ function enterTeacher(){
 }
 function take(r){
   if(role!=="teacher") return;
-  cfg=r.config; rows=r.items.map(x=>({ ...x, id:x.studentId, name:names[x.studentId]||"" })); renderCfg(); renderTeacher();
+  cfgs={ 1:r.config, 2:r.config2||{} };
+  all=r.items.map(x=>({ ...x, id:x.studentId, name:names[x.studentId]||"" })); pickGroup();
 }
+// 묶음 1은 8~13반, 2는 1~7반. 여닫기와 안내문도 묶음별로 따로 저장된다.
+function pickGroup(g=grp){
+  if(g!==grp){ grp=g; classPick=stPick="all"; say("cfgMsg",""); }
+  $("grpA").classList.toggle("on",grp===2); $("grpB").classList.toggle("on",grp===1);
+  document.querySelectorAll(".grpNm").forEach(x=>x.textContent=grp===2?"1~7반":"8~13반");
+  cfg=cfgs[grp]; rows=all.filter(r=>(r.classNo<=7)===(grp===2));
+  const miss=Object.keys(names).length?rows.filter(r=>!(r.studentId in names)).map(r=>r.studentId):[];
+  $("missMsg").textContent=miss.length?`페이지 명부에 없는 학번 ${miss.length}명은 들어올 수 없습니다: ${miss.slice(0,20).join(", ")}${miss.length>20?" 등":""}`:"";
+  renderCfg(); renderTeacher();
+}
+$("grpA").onclick=()=>pickGroup(2); $("grpB").onclick=()=>pickGroup(1);
 async function refresh(quiet){
   try{ take(await tapi("t_list")); }catch(e){ if(quiet) console.error(e); else fail("pvMsg",e,"명단을 불러오지 못했습니다. 새로고침해 주세요."); }
 }
@@ -368,11 +382,11 @@ $("openTgl").onchange=async (e)=>{
   const on=e.target.checked;
   try{
     if(on){ const b=writeBatch(db); closePoints(b); await b.commit(); }   // 점수 화면을 먼저 닫고 연다
-    take(await tapi("t_open",{ open:on })); say("cfgMsg",on?"학생에게 열었습니다. 점수 화면은 닫혔습니다.":"닫았습니다.","ok");
+    take(await tapi("t_open",{ open:on, group:grp })); say("cfgMsg",on?"학생에게 열었습니다. 점수 화면은 닫혔습니다.":"닫았습니다.","ok");
   }catch(err){ e.target.checked=!on; fail("cfgMsg",err,"바꾸지 못했습니다."); }
 };
 $("cfgSave").onclick=async ()=>{
-  try{ take(await tapi("t_notice",{ notice:$("cfgNotice").value.trim() })); say("cfgMsg","저장했습니다.","ok"); }
+  try{ take(await tapi("t_notice",{ group:grp, notice:$("cfgNotice").value.trim() })); say("cfgMsg","저장했습니다.","ok"); }
   catch(e){ fail("cfgMsg",e,"저장하지 못했습니다."); }
 };
 
@@ -423,7 +437,7 @@ $("exBtn").onclick=()=>{
   const label={ ack:"확인", appeal:"이의", none:"미확인" };
   const out=[["학번","이름","모둠장","활동 주제","맡은 일","키워드","상태","확인 시각","이의 내용","답변"],
     ...[...rows].sort((a,b)=>String(a.studentId).localeCompare(String(b.studentId))).map(r=>[r.studentId,r.name,r.leader?"모둠장":"",r.topic,r.role,(r.keywords||[]).join(", "),label[kind(r)],fmtTime(r.ackAt),r.appeal||"",r.reply||""])];
-  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(out),"확인 현황"); XLSX.writeFile(wb,"기술_키워드_확인현황.xlsx");
+  const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(out),"확인 현황"); XLSX.writeFile(wb,`기술_키워드_확인현황_${grp===2?"1-7반":"8-13반"}.xlsx`);
 };
 </script>
 </body>
