@@ -208,7 +208,7 @@ const TEACHER_EMAIL = "hn9193@gmail.com";
 // 키워드는 점수와 다른 저장소에 있고 API가 본인 것만 돌려준다. 이 화면의 학생 쪽 코드는 점수 문서를 읽지 않는다.
 const API = "https://tqdkwptubovtcxpinmgi.supabase.co/functions/v1/tech-record";
 const POINT_EVS = ["tech-exam-2026","tech-score-2026"];   // 점수 화면. 이 화면을 열면 함께 닫는다.
-const DEFAULT_NOTICE = "기술 과세특에 들어간 활동 주제와 키워드예요. 내가 한 활동이 맞는지 확인해 주세요.\n맞으면 '확인했어요'를 누르고, 다른 점이 있으면 12월 30일(수)까지 적어 주세요.";
+const DEFAULT_NOTICE = "기술 과세특에 들어간 활동 주제와 키워드예요. 내가 한 활동이 맞는지 확인해 주세요.\n맞으면 '확인했어요'를 누르고, 다른 점이 있으면 12월 31일(목) 오전까지 적어 주세요.";
 
 const app = initializeApp(firebaseConfig);
 let db; try{ db=initializeFirestore(app,{experimentalAutoDetectLongPolling:true}); }catch(e){ db=getFirestore(app); }
