@@ -64,6 +64,7 @@
   .state.ok{ background:var(--ok-soft); color:var(--ok); }
   .state.no{ background:var(--track); color:var(--body); }
   .state.ap{ background:var(--danger-soft); color:var(--danger); }
+  .state.lead{ background:var(--ink); color:#fff; }
   .state.done{ background:#e5e4fb; color:var(--accent); }
   .row{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
   .empty{ text-align:center; color:var(--muted); padding:30px 10px; }
@@ -159,23 +160,12 @@
   <div id="teaView" style="display:none">
     <div class="card">
       <h2>학생 화면 미리보기</h2>
-      <div class="hint" style="text-align:left;margin:0 0 10px">학생이 보게 될 화면입니다. 올리기 전이면 키워드 엑셀을 골라 바로 볼 수 있고, 이때는 아무것도 저장되지 않습니다.</div>
+      <div class="hint" style="text-align:left;margin:0 0 10px">학생이 보게 될 화면입니다. 미리보기에서는 아무것도 저장되지 않습니다.</div>
       <button id="pvBtn" class="btn sm">👀 미리보기</button>
-      <input type="file" id="pvFile" accept=".xlsx" style="display:none" />
       <div class="msg" id="pvMsg"></div>
     </div>
     <div class="card">
-      <h2>1. 키워드 올리기</h2>
-      <div class="toolbar">
-        <button id="upBtn" class="btn sm">⬆️ 키워드 엑셀 올리기</button>
-        <button id="exBtn" class="btn ghost sm">⬇️ 확인 현황 내려받기</button>
-        <input type="file" id="fileIn" accept=".xlsx" style="display:none" />
-      </div>
-      <div class="hint" style="text-align:left">열 이름은 <b>학번, 이름, 활동 주제, 맡은 일, 키워드</b>입니다. 같은 학번을 다시 올리면 내용이 바뀌고, 내용이 달라진 학생만 다시 미확인이 됩니다.</div>
-      <div class="msg" id="upMsg"></div>
-    </div>
-    <div class="card">
-      <h2>2. 학생에게 열기</h2>
+      <h2>학생에게 열기</h2>
       <label class="switch"><input type="checkbox" id="openTgl" /> <span id="openLbl"></span></label>
       <div class="hint" style="text-align:left">열면 수행평가와 2회고사 점수 화면은 함께 닫힙니다. 점수 자료는 지워지지 않습니다.</div>
       <div class="row" style="margin-top:10px"><span id="ptState" class="who"></span><button id="ptClose" class="btn danger sm" style="display:none">점수 화면 지금 닫기</button></div>
@@ -184,7 +174,8 @@
       <div class="msg" id="cfgMsg"></div>
     </div>
     <div class="card">
-      <h2>3. 확인 현황</h2>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">확인 현황</h2>
+        <div class="row"><button id="rfBtn" class="btn ghost sm">새로고침</button><button id="exBtn" class="btn ghost sm">⬇️ 내려받기</button></div></div>
       <div class="tblwrap" style="margin-bottom:14px"><table id="sum"></table></div>
       <div class="chips" id="chips"></div>
       <div class="chips" id="stChips"></div>
@@ -197,9 +188,9 @@
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
-import { getAuth, signInAnonymously, signInWithEmailAndPassword, onAuthStateChanged, signOut }
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
-import { getFirestore, initializeFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, writeBatch, onSnapshot, serverTimestamp }
+import { getFirestore, initializeFirestore, collection, doc, getDocs, writeBatch, onSnapshot, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -212,24 +203,26 @@ const firebaseConfig = {
 };
 const TEACHER_EMAIL = "hn9193@gmail.com";
 
-// 키워드는 점수와 다른 곳(EV)에 둔다. 이 화면의 학생 쪽 코드는 점수 문서를 읽지 않는다.
-const EV = "tech-record-2026";
+// 키워드는 점수와 다른 저장소에 있고 API가 본인 것만 돌려준다. 이 화면의 학생 쪽 코드는 점수 문서를 읽지 않는다.
+const API = "https://tqdkwptubovtcxpinmgi.supabase.co/functions/v1/tech-record";
 const POINT_EVS = ["tech-exam-2026","tech-score-2026"];   // 점수 화면. 이 화면을 열면 함께 닫는다.
 const DEFAULT_NOTICE = "2학기 기술 과세특에 들어간 활동 주제와 키워드예요. 내가 한 활동이 맞는지 확인해 주세요.\n맞으면 '확인했어요'를 누르고, 다른 점이 있으면 12월 29일(화)까지 적어 주세요.";
 
 const app = initializeApp(firebaseConfig);
 let db; try{ db=initializeFirestore(app,{experimentalAutoDetectLongPolling:true}); }catch(e){ db=getFirestore(app); }
 const auth = getAuth(app);
-const evDoc=(...p)=>doc(db,"events",EV,...p);
+async function api(action, body={}){
+  const r=await fetch(API,{ method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ action, ...body }) });
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok) throw Object.assign(new Error(j.error||`http ${r.status}`),{ code:j.error });
+  return j;
+}
+const tapi=async (action,body={})=>api(action,{ ...body, idToken:await auth.currentUser.getIdToken() });
 const $=(id)=>document.getElementById(id);
 const esc=(s)=>String(s??"").replace(/[&<>"]/g,(c)=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
-async function sha256Hex(str){ const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(str)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join(""); }
-const vhashOf=(sid,birth)=>sha256Hex(`${sid}|${birth}`);      // 점수 화면과 같은 규칙
-const classOf=(sid)=>+String(sid).slice(1,3);
-const fmtTime=(t)=>{ const d=t?.toDate?.(); return d ? `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}` : ""; };
-const denied=(e)=>e?.code==="permission-denied";
+const fmtTime=(t)=>{ const d=t?new Date(t):null; return d ? `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}` : ""; };
 
-let role=null, me=null, cfg={}, rows=[], points={}, classPick="all", stPick="all", unsub=[], pvList=[];
+let role=null, me=null, cfg={}, rows=[], points={}, classPick="all", stPick="all", unsub=[], pvList=[], names={};
 
 /* ===== 입장 ===== */
 function seg(t){ $("segStu").classList.toggle("on",!t); $("segTea").classList.toggle("on",t); $("stuForm").style.display=t?"none":"block"; $("teaForm").style.display=t?"block":"none"; $("gateErr").textContent=""; }
@@ -238,9 +231,11 @@ const gateErr=(t)=>{ $("gateErr").textContent=t; };
 
 onAuthStateChanged(auth,(user)=>{
   if(user && !user.isAnonymous && user.email===TEACHER_EMAIL){ if(role!=="teacher") enterTeacher(); return; }
-  if(!user) signInAnonymously(auth).catch(e=>{ console.error(e); gateErr("접속 준비 중 오류가 났어요. 새로고침하거나 크롬으로 열어 주세요."); });
 });
 
+const ERR={ closed:"아직 열리지 않았어요. 선생님 안내를 기다려 주세요.",
+  no_match:"학번이나 생년월일이 맞지 않거나, 확인할 내용이 없어요. 선생님께 알려 주세요.",
+  too_many:"여러 번 틀려서 잠시 막혔어요. 10분 뒤에 다시 해 주세요." };
 $("stuGo").onclick=async ()=>{
   gateErr("");
   const sid=$("sid").value.trim(), key=$("birth").value.trim();
@@ -248,16 +243,10 @@ $("stuGo").onclick=async ()=>{
   if(!/^\d{6}$/.test(key)) return gateErr("생년월일 6자리를 입력해 주세요. 예: 100315");
   $("stuGo").disabled=true; $("stuGo").textContent="확인 중…";
   try{
-    if(!auth.currentUser) await signInAnonymously(auth);
-    let c=null; try{ c=await getDoc(evDoc("config","main")); }catch(e){ if(!denied(e)) throw e; }
-    if(!c?.exists() || !c.data().open) return gateErr("아직 열리지 않았어요. 선생님 안내를 기다려 주세요.");
-    cfg=c.data();
-    const vh=await vhashOf(sid,key);
-    const s=await getDoc(evDoc("items",vh));
-    if(!s.exists() || s.data().studentId!==sid) return gateErr("학번이나 생년월일이 맞지 않거나, 확인할 내용이 없어요. 선생님께 알려 주세요.");
-    me={ sid, id:vh, name:s.data().name };
-    enterStudent();
-  }catch(e){ console.error(e); gateErr("확인 중 오류가 났어요. 잠시 후 다시 해 주세요."); }
+    const r=await api("view",{ sid, birth:key });
+    me={ sid, birth:key, name:r.item.name }; cfg={ notice:r.notice };
+    enterStudent(r.item);
+  }catch(e){ console.error(e); gateErr(ERR[e.code]||"확인 중 오류가 났어요. 잠시 후 다시 해 주세요."); }
   finally{ $("stuGo").disabled=false; $("stuGo").textContent="내 키워드 확인하기"; }
 };
 $("teaGo").onclick=async ()=>{
@@ -277,17 +266,13 @@ $("outBtn").onclick=()=>{
 function showApp(){ $("gate").style.display="none"; $("app").style.display="block"; }
 
 /* ===== 학생 ===== */
-function enterStudent(){
+function enterStudent(item){
   role="student"; showApp();
   $("teaView").style.display="none"; $("stuView").style.display="block";
   $("who").textContent=`${me.sid} ${me.name}`;
-  subMine();
+  renderStudent(item);
 }
-function subMine(){
-  unsub.forEach(f=>f()); unsub=[];
-  unsub.push(onSnapshot(evDoc("items",me.id), s=>renderStudent(s.exists()?s.data():null),
-    e=>{ console.error(e); $("stuView").innerHTML=`<div class="card empty">내용을 불러오지 못했어요. 확인 기간이 끝났을 수 있어요.</div>`; }));
-}
+const leader=(d)=>d.leader?`<span class="state lead">모둠장</span>`:"";
 const stateOf=(d)=>d.appeal ? (d.appealDone?["done","답변 완료"]:["ap","이의 있음"]) : d.ack ? ["ok","확인 완료"] : ["no","미확인"];
 const badge=(d)=>{ const [c,t]=stateOf(d); return `<span class="state ${c}">${t}${c==="ok"&&d.ackAt?` ${fmtTime(d.ackAt)}`:""}</span>`; };
 function renderStudent(d, preview=false){
@@ -297,9 +282,10 @@ function renderStudent(d, preview=false){
   const line=(k,x)=>`<div class="kwrow"><div class="k">${k}</div><div class="v">${x}</div></div>`;
   v.innerHTML=`<div class="notice">${esc(cfg.notice||DEFAULT_NOTICE)}</div>
     <div class="card">
-      <div class="stuhead"><span class="nm">${esc(d.name)}</span><span class="sid">${esc(d.studentId)}</span>${badge(d)}</div>
+      <div class="stuhead"><span class="nm">${esc(d.name)}</span><span class="sid">${esc(d.studentId)}</span>${leader(d)}${badge(d)}</div>
       ${line("활동","바이브코딩 문제해결 프로젝트")}
       ${line("활동 주제 (다룬 문제나 대상)",esc(d.topic))}
+      ${d.leader?line("역할","모둠장"):""}
       ${line("맡은 일",esc(d.role))}
       ${line("키워드",`<div class="kws">${(d.keywords||[]).map(k=>`<span class="kw">${esc(k)}</span>`).join("")}</div>`)}
     </div>
@@ -322,33 +308,50 @@ function renderStudent(d, preview=false){
     $("pvClose").onclick=()=>{ v.style.display="none"; v.innerHTML=""; $("teaView").style.display="block"; };
     return;
   }
-  const save=async (upd,ok)=>{
-    try{ await updateDoc(evDoc("items",me.id),upd); $("stuMsg").textContent=ok; $("stuMsg").className="msg ok"; }
-    catch(e){ console.error(e); $("stuMsg").textContent="저장하지 못했어요. 다시 눌러 주세요."; $("stuMsg").className="msg err"; }
+  const save=async (action,ok,text)=>{
+    $("ackBtn").disabled=$("apBtn").disabled=true;
+    try{
+      const r=await api(action,{ sid:me.sid, birth:me.birth, text });
+      $("apTxt").value=r.item.appeal; renderStudent(r.item);
+      $("stuMsg").textContent=ok; $("stuMsg").className="msg ok";
+    }catch(e){
+      console.error(e); $("apBtn").disabled=false; $("ackBtn").disabled=!!d.ack;
+      $("stuMsg").textContent=e.code==="closed"?"확인 기간이 끝났어요. 선생님께 알려 주세요.":"저장하지 못했어요. 다시 눌러 주세요."; $("stuMsg").className="msg err";
+    }
   };
   $("ackBtn").onclick=()=>{
     if(d.appeal && !d.appealDone && !confirm("보낸 이의를 취소하고 확인했다고 표시할까요?")) return;
-    $("apTxt").value="";
-    save({ ack:true, ackAt:serverTimestamp(), appeal:"", appealAt:null, appealDone:false },"확인했다고 저장했어요. 이제 나가도 돼요.");
+    save("ack","확인했다고 저장했어요. 이제 나가도 돼요.");
   };
   $("apBtn").onclick=()=>{
     const t=$("apTxt").value.trim();
     if(!t){ $("stuMsg").textContent="다른 점을 적어 주세요."; $("stuMsg").className="msg err"; return; }
-    save({ ack:false, ackAt:null, appeal:t, appealAt:serverTimestamp(), appealDone:false },"선생님께 보냈어요.");
+    save("appeal","선생님께 보냈어요.",t);
   };
 }
 
 /* ===== 교사 ===== */
-const RULE_MSG="보안 규칙이 아직 들어가지 않았습니다. Firebase 콘솔에서 규칙을 먼저 넣어 주세요.";
 const say=(id,t,c="")=>{ $(id).textContent=t; $(id).className="msg "+c; };
-const fail=(id,e,t)=>{ console.error(e); say(id, denied(e)?RULE_MSG:t, "err"); };
+const fail=(id,e,t)=>{ console.error(e); say(id, t, "err"); };
 function enterTeacher(){
   role="teacher"; showApp(); $("teaView").style.display="block"; $("stuView").style.display="none";
   $("who").textContent="교사 모드"; renderCfg(); renderTeacher();
-  unsub.push(onSnapshot(evDoc("config","main"), s=>{ cfg=s.exists()?s.data():{}; renderCfg(); }, e=>fail("cfgMsg",e,"설정을 불러오지 못했습니다.")));
-  unsub.push(onSnapshot(collection(db,"events",EV,"items"), s=>{ rows=s.docs.map(d=>({ id:d.id, ...d.data() })); renderTeacher(); }, e=>fail("upMsg",e,"명단을 불러오지 못했습니다.")));
+  (async ()=>{
+    try{ (await getDocs(collection(db,"students"))).forEach(d=>{ names[String(d.data().studentId||"")]=d.data().name||""; }); }
+    catch(e){ fail("pvMsg",e,"학생 이름을 불러오지 못해 학번만 보입니다."); }
+    await refresh();
+  })();
+  const t=setInterval(()=>{ if(!document.hidden) refresh(true); },30000); unsub.push(()=>clearInterval(t));
   POINT_EVS.forEach(ev=>unsub.push(onSnapshot(doc(db,"events",ev,"config","main"), s=>{ points[ev]=!!(s.exists()&&s.data().open); renderCfg(); }, e=>console.error(e))));
 }
+function take(r){
+  if(role!=="teacher") return;
+  cfg=r.config; rows=r.items.map(x=>({ ...x, id:x.studentId, name:names[x.studentId]||"" })); renderCfg(); renderTeacher();
+}
+async function refresh(quiet){
+  try{ take(await tapi("t_list")); }catch(e){ if(quiet) console.error(e); else fail("pvMsg",e,"명단을 불러오지 못했습니다. 새로고침해 주세요."); }
+}
+$("rfBtn").onclick=()=>refresh();
 function renderCfg(){
   $("openTgl").checked=!!cfg.open;
   $("openLbl").textContent=cfg.open?"학생에게 열려 있음 (체크를 풀면 닫힘)":"학생에게 열기 (지금 닫혀 있음)";
@@ -363,70 +366,22 @@ $("ptClose").onclick=async ()=>{
 };
 $("openTgl").onchange=async (e)=>{
   const on=e.target.checked;
-  if(on && !rows.length){ e.target.checked=false; return say("cfgMsg","먼저 키워드 엑셀을 올려 주세요.","err"); }
   try{
-    const b=writeBatch(db);
-    b.set(evDoc("config","main"),{ open:on, updatedAt:serverTimestamp() },{ merge:true });
-    if(on) closePoints(b);
-    await b.commit(); say("cfgMsg",on?"학생에게 열었습니다. 점수 화면은 닫혔습니다.":"닫았습니다.","ok");
+    if(on){ const b=writeBatch(db); closePoints(b); await b.commit(); }   // 점수 화면을 먼저 닫고 연다
+    take(await tapi("t_open",{ open:on })); say("cfgMsg",on?"학생에게 열었습니다. 점수 화면은 닫혔습니다.":"닫았습니다.","ok");
   }catch(err){ e.target.checked=!on; fail("cfgMsg",err,"바꾸지 못했습니다."); }
 };
 $("cfgSave").onclick=async ()=>{
-  try{ await setDoc(evDoc("config","main"),{ notice:$("cfgNotice").value.trim(), updatedAt:serverTimestamp() },{ merge:true }); say("cfgMsg","저장했습니다.","ok"); }
+  try{ take(await tapi("t_notice",{ notice:$("cfgNotice").value.trim() })); say("cfgMsg","저장했습니다.","ok"); }
   catch(e){ fail("cfgMsg",e,"저장하지 못했습니다."); }
 };
 
-// 키워드 엑셀을 읽어 학생별 내용으로 바꾼다
-async function readBook(file){
-  const wb=XLSX.read(await file.arrayBuffer(),{ type:"array" });
-  const aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{ header:1, defval:"" });
-  const head=(aoa[0]||[]).map(h=>String(h).trim());
-  const [iS,iN,iT,iR,iK]=["학번","이름","활동 주제","맡은 일","키워드"].map(h=>head.indexOf(h));
-  if([iS,iN,iT,iR,iK].some(i=>i<0)) return null;
-  return aoa.slice(1).map(r=>{ const sid=String(r[iS]).replace(/\D/g,"");
-    return { studentId:sid, classNo:classOf(sid), name:String(r[iN]).trim(), topic:String(r[iT]).trim(), role:String(r[iR]).trim(),
-      keywords:String(r[iK]).split(",").map(x=>x.trim()).filter(Boolean) }; }).filter(r=>/^\d{5}$/.test(r.studentId));
-}
-const HEAD_MSG="학번, 이름, 활동 주제, 맡은 일, 키워드 열이 모두 있어야 합니다.";
 const bySidAsc=(a,b)=>String(a.studentId).localeCompare(String(b.studentId));
 function openPreview(list, r){
   pvList=[...list].sort(bySidAsc);
   $("teaView").style.display="none"; $("stuView").style.display="block"; renderStudent(r||pvList[0],true); window.scrollTo(0,0);
 }
-$("pvBtn").onclick=()=>{ if(rows.length) openPreview(rows); else $("pvFile").click(); };
-$("pvFile").onchange=async (e)=>{
-  const file=e.target.files[0]; if(!file) return;
-  try{ const list=await readBook(file); if(!list?.length) return say("pvMsg",HEAD_MSG,"err"); say("pvMsg",""); openPreview(list); }
-  catch(err){ console.error(err); say("pvMsg","엑셀을 읽지 못했습니다.","err"); }
-  finally{ e.target.value=""; }
-};
-$("upBtn").onclick=()=>$("fileIn").click();
-$("fileIn").onchange=async (e)=>{
-  const file=e.target.files[0]; if(!file) return;
-  say("upMsg","엑셀을 읽는 중…");
-  try{
-    const book=await readBook(file);
-    if(!book) return say("upMsg",HEAD_MSG,"err");
-    const bySid={}; (await getDocs(collection(db,"students"))).forEach(d=>{ bySid[String(d.data().studentId||"")]=d.id; });
-    const prev=Object.fromEntries(rows.map(r=>[String(r.studentId),r]));
-    const recs=book.filter(r=>bySid[r.studentId]), missing=book.filter(r=>!bySid[r.studentId]).map(r=>r.studentId);
-    if(!recs.length) return say("upMsg","명부와 맞는 학번이 없습니다.","err");
-    if(!confirm(`${recs.length}명의 키워드를 올립니다. 학생에게는 아직 보이지 않습니다.${missing.length?`\n명부에 없는 학번 ${missing.length}명은 건너뜁니다.`:""}`)) return say("upMsg","취소했습니다.");
-    const sig=(o)=>JSON.stringify([o.name,o.topic,o.role,o.keywords]);
-    for(let i=0;i<recs.length;i+=200){
-      const b=writeBatch(db);
-      for(const r of recs.slice(i,i+200)){
-        const p=prev[r.studentId];
-        if(p && sig(p)===sig(r)) continue;
-        b.set(evDoc("items",bySid[r.studentId]),{ ...r,
-          ack:false, ackAt:null, appeal:p?.appeal||"", appealAt:p?.appealAt||null, appealDone:!!p?.appealDone, reply:p?.reply||"" });
-      }
-      await b.commit();
-    }
-    say("upMsg",`${recs.length}명을 올렸습니다.${missing.length?` 명부에 없어 건너뜀: ${missing.join(", ")}`:""}`,missing.length?"err":"ok");
-  }catch(err){ fail("upMsg",err,"올리지 못했습니다."); }
-  finally{ e.target.value=""; }
-};
+$("pvBtn").onclick=()=>{ if(rows.length) openPreview(rows); else say("pvMsg","명단을 불러오는 중입니다. 잠시 후 다시 눌러 주세요."); };
 
 const kind=(r)=>r.appeal?"appeal":r.ack?"ack":"none";
 function renderTeacher(){
@@ -441,7 +396,7 @@ function renderTeacher(){
   const list=rows.filter(r=>(classPick==="all"||String(r.classNo)===classPick)&&(stPick==="all"||kind(r)===stPick)).sort((a,b)=>String(a.studentId).localeCompare(String(b.studentId)));
   if(!list.length){ $("tbl").innerHTML=`<tr><td class="empty">표시할 학생이 없습니다.</td></tr>`; return; }
   $("tbl").innerHTML=`<thead><tr><th>학번</th><th>이름</th><th>상태</th><th>이의 내용</th><th>활동 주제와 키워드</th><th>보기</th></tr></thead><tbody>`+list.map(r=>`<tr>
-    <td>${esc(r.studentId)}</td><td class="l">${esc(r.name)}</td><td>${badge(r)}</td>
+    <td>${esc(r.studentId)}</td><td class="l">${esc(r.name)} ${leader(r)}</td><td>${badge(r)}</td>
     <td class="ap">${r.appeal?`${esc(r.appeal)}${r.reply?`<div class="rs" style="color:var(--accent)">↳ ${esc(r.reply)}</div>`:""}<div><button class="btn sm ${r.appealDone?"ghost":""}" style="margin-top:4px" data-reply="${r.id}">${r.appealDone?"답변 고치기":"답변하기"}</button></div>`:""}</td>
     <td class="kwc"><b>${esc(r.topic)}</b><br>${esc((r.keywords||[]).join(", "))}</td>
     <td><button class="btn ghost sm" data-pv="${r.id}">👀</button></td></tr>`).join("")+`</tbody>`;
@@ -459,15 +414,15 @@ function openReply(r){
   $("rpCancel").onclick=()=>{ m.style.display="none"; };
   $("rpSave").onclick=async ()=>{
     const t=$("rpTxt").value.trim(); if(!t){ $("rpMsg").textContent="답변을 적어 주세요."; return; }
-    try{ await updateDoc(evDoc("items",r.id),{ reply:t, appealDone:true }); m.style.display="none"; }
+    try{ take(await tapi("t_reply",{ sid:r.id, text:t })); m.style.display="none"; }
     catch(e){ console.error(e); $("rpMsg").textContent="저장하지 못했습니다."; }
   };
 }
 $("exBtn").onclick=()=>{
-  if(!rows.length) return alert("올린 키워드가 없습니다.");
-  const names={ ack:"확인", appeal:"이의", none:"미확인" };
-  const out=[["학번","이름","활동 주제","맡은 일","키워드","상태","확인 시각","이의 내용","답변"],
-    ...[...rows].sort((a,b)=>String(a.studentId).localeCompare(String(b.studentId))).map(r=>[r.studentId,r.name,r.topic,r.role,(r.keywords||[]).join(", "),names[kind(r)],fmtTime(r.ackAt),r.appeal||"",r.reply||""])];
+  if(!rows.length) return alert("명단을 불러온 뒤에 눌러 주세요.");
+  const label={ ack:"확인", appeal:"이의", none:"미확인" };
+  const out=[["학번","이름","모둠장","활동 주제","맡은 일","키워드","상태","확인 시각","이의 내용","답변"],
+    ...[...rows].sort((a,b)=>String(a.studentId).localeCompare(String(b.studentId))).map(r=>[r.studentId,r.name,r.leader?"모둠장":"",r.topic,r.role,(r.keywords||[]).join(", "),label[kind(r)],fmtTime(r.ackAt),r.appeal||"",r.reply||""])];
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(out),"확인 현황"); XLSX.writeFile(wb,"기술_키워드_확인현황.xlsx");
 };
 </script>
