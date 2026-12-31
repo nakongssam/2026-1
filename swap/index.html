@@ -146,7 +146,7 @@
   .pill.to{ background:var(--blue-soft); color:var(--navy); }
   .arrow{ color:var(--muted); font-size:1rem; font-weight:700; }
   .st{ font-size:.74rem; font-weight:800; padding:4px 10px; border-radius:999px; white-space:nowrap; }
-  .st.open{ background:var(--blue-soft); color:var(--navy); } .st.done{ background:var(--green-soft); color:var(--green); }
+  .st.open{ background:var(--blue-soft); color:var(--navy); } .st.prog{ background:#fff3d6; color:#a66f00; } .st.done{ background:var(--green-soft); color:var(--green); }
   .mbox{ margin-top:14px; }
   .mbox .h{ font-weight:800; font-size:1rem; color:var(--muted); margin-bottom:8px; }
   .mbox .h.yay{ color:var(--ink); }
@@ -195,7 +195,7 @@
   .gateadmin{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; background:var(--surface); border-radius:14px; padding:12px 16px; margin-bottom:14px; font-weight:700; }
   .gateadmin .s{ flex:1; min-width:150px; }
   .gateadmin .btn{ min-height:40px; }
-  .kpis{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px; }
+  .kpis{ display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-bottom:14px; }
   .kpi{ border-radius:14px; padding:12px 16px; background:var(--surface); border:1px solid var(--line); }
   .kpi .v{ font-family:var(--disp); font-size:1.9rem; color:var(--navy); line-height:1.05; }
   .kpi .l{ font-size:.76rem; color:var(--muted); font-weight:600; }
@@ -292,7 +292,7 @@
       <div class="kpis" id="kpis"></div>
       <div class="ttools">
         <select id="fSem"></select>
-        <select id="fSt"><option value="all">전체 상태</option><option value="open">교환 찾는 중</option><option value="match">매칭 있음</option><option value="nomatch">매칭 없음</option><option value="done">약속 완료</option></select>
+        <select id="fSt"><option value="all">전체 상태</option><option value="open">교환 찾는 중</option><option value="prog">약속 진행 중</option><option value="match">매칭 있음</option><option value="nomatch">매칭 없음</option><option value="done">약속 완료</option></select>
         <span class="sp"></span>
         <button class="btn ghost" id="xlsBtn">⬇ 엑셀 다운로드</button>
       </div>
@@ -468,6 +468,13 @@ function partnerOf(dId){
   const q=Object.values(reqAll).find(x=>x.status==="accepted" && (x.fromId===dId || x.toId===dId));
   return q ? (q.fromId===dId ? q.toId : q.fromId) : null;
 }
+// 요청을 보냈거나 받아서 답을 기다리는 중인지
+function inProgress(d){
+  if(d.status!=="open") return false;
+  return Object.values(reqAll).some(q=>q.status==="sent" && (q.fromId===d.id || q.toId===d.id)
+    && demand.some(o=>o.id===(q.fromId===d.id?q.toId:q.fromId) && o.status==="open"));
+}
+const stateOf=(d)=> d.status==="done" ? ["done","약속 완료"] : inProgress(d) ? ["prog","약속 진행 중"] : ["open","교환 찾는 중"];
 function pendingInCount(){
   let n=0;
   demand.filter(d=>d.id.startsWith(myPid+"_") && d.status==="open").forEach(r=>{
@@ -516,7 +523,7 @@ function cardHtml(g){
   if(r && !editing.has(g.id)){
     const ms = r.status==="open" ? matchesOf(r) : [];
     const nIn = ms.filter(m=>{ const q=reqAll[reqKey(m.id,r.id)]; return q&&q.status==="sent"&&!dealOf(r.id,m.id); }).length;
-    const head=`<div class="ch"><span class="t">${esc(g.name)}</span>${nIn?`<span class="inbox">받은 요청 ${nIn}</span>`:`<span class="st ${r.status}">${r.status==="done"?"약속 완료":"교환 찾는 중"}</span>`}</div>
+    const head=`<div class="ch"><span class="t">${esc(g.name)}</span>${nIn?`<span class="inbox">받은 요청 ${nIn}</span>`:`<span class="st ${stateOf(r)[0]}">${stateOf(r)[1]}</span>`}</div>
       <div class="sum"><div class="lb">내놓을 과목</div><div class="flow">${r.from.map(t=>`<span class="pill from">${esc(t)}</span>`).join("")}</div><div class="lb">받고 싶은 과목</div><div class="flow">${r.to.map(t=>`<span class="pill to">${esc(t)}</span>`).join("")}</div></div>`;
     let body="";
     if(r.status==="done"){
@@ -700,14 +707,15 @@ function renderAdmin(){
     <div class="kpi"><div class="v">${new Set(all.map(r=>r.sid)).size}</div><div class="l">신청 학생</div></div>
     <div class="kpi"><div class="v">${open.length}</div><div class="l">교환 찾는 중(건)</div></div>
     <div class="kpi"><div class="v">${open.filter(r=>r.ms.length).length}</div><div class="l">매칭 있는 신청</div></div>
+    <div class="kpi"><div class="v">${open.filter(r=>inProgress(r)).length}</div><div class="l">약속 진행 중</div></div>
     <div class="kpi"><div class="v">${all.length-open.length}</div><div class="l">약속 완료(건)</div></div>`;
   const list=all.filter(r=>(filt.sem==="all"||r.g===filt.sem)&&(
-    filt.st==="all" || (filt.st==="open"&&r.status==="open") || (filt.st==="done"&&r.status==="done") ||
+    filt.st==="all" || (filt.st==="open"&&stateOf(r)[0]==="open") || (filt.st==="prog"&&stateOf(r)[0]==="prog") || (filt.st==="done"&&r.status==="done") ||
     (filt.st==="match"&&r.status==="open"&&r.ms.length) || (filt.st==="nomatch"&&r.status==="open"&&!r.ms.length)));
   $("tBody").innerHTML = list.length ? list.map(r=>`<tr>
       <td class="num">${esc(r.sid)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.sem)}</td>
       <td>${r.from.map(t=>`<span class="pill from">${esc(t)}</span>`).join(" ")}</td><td>${r.to.map(t=>`<span class="pill to">${esc(t)}</span>`).join(" ")}</td>
-      <td><span class="st ${r.status}">${r.status==="done"?"약속 완료":"찾는 중"}</span></td>
+      <td><span class="st ${stateOf(r)[0]}">${stateOf(r)[1]}</span></td>
       <td>${r.ms.map(m=>`${esc(m.studentId)} ${esc(m.name)}${m.deal?' <span class="st done">약속</span>':''}`).join("<br>")||'<span style="color:var(--muted)">—</span>'}</td>
       <td><button class="x" data-del="${r.id}" title="삭제">✕</button></td></tr>`).join("")
     : `<tr><td colspan="8" class="empty">해당하는 신청이 없어요.</td></tr>`;
@@ -720,7 +728,7 @@ function renderAdmin(){
 $("xlsBtn").onclick=()=>{
   const rows=adminRows(); const wb=XLSX.utils.book_new();
   const head=["학번","반","번호","이름","학기","내놓을 과목","받고 싶은 과목","상태","맞교환 가능 상대"];
-  const line=r=>{ const p=parseSid(r.sid); return [r.sid,p.cls,p.no,r.name,r.sem,r.from.join(", "),r.to.join(", "),r.status==="done"?"약속 완료":"찾는 중",r.ms.map(m=>`${m.studentId} ${m.name}${m.deal?"(약속)":""}`).join(", ")]; };
+  const line=r=>{ const p=parseSid(r.sid); return [r.sid,p.cls,p.no,r.name,r.sem,r.from.join(", "),r.to.join(", "),stateOf(r)[1],r.ms.map(m=>`${m.studentId} ${m.name}${m.deal?"(약속)":""}`).join(", ")]; };
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head,...rows.map(line)]), "전체");
   groups.forEach(g=>{ const rs=rows.filter(r=>r.g===g.id); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head,...rs.map(line)]), `${g.sem} ${g.name}`.replace(/[\\/?*\[\]:]/g,"·").slice(0,31)); });
   XLSX.writeFile(wb, `선택과목_맞교환_${new Date().toISOString().slice(0,10)}.xlsx`);
