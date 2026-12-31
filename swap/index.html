@@ -585,7 +585,7 @@ function cardHtml(g){
       const pid=partnerOf(r.id), p=pid?demand.find(x=>x.id===pid):null;
       const pr=pairFor(dealReq(r.id),r.id) || (p?pairsOf(r,p)[0]:null);
       const dq=dealReq(r.id);
-      const who = dq ? (dq.fromId===r.id ? "🎉 친구가 내 요청을 수락했어요!" : "내가 친구의 요청을 수락했어요.") : "";
+      const who = dq ? (dq.fromId===r.id ? "🎉 친구가 요청을 수락했어요!" : "친구의 요청을 수락했어요.") : "";
       body=`<div class="mbox dealbox"><div class="dh">✓ 교환 약속 완료!</div>${who?`<div class="dwho">${who}</div>`:""}`
         + (pid?`<div class="mrow deal" data-cid="${pid}"><span class="nm">불러오는 중…</span>${pairHtml(pr)}</div>`:"")
         + `<div class="dn">신청서에는 <b>이 두 과목만</b> 적어요. 나머지 과목은 그대로예요.<br>이제 둘 다 <b>변경 신청서</b>를 써서 <b>1월&nbsp;4일(월)까지</b> 제출하세요.</div>`
@@ -780,7 +780,7 @@ function renderAdmin(){
       <td class="num">${esc(r.sid)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.sem)}</td>
       <td>${r.from.map(t=>`<span class="pill from">${esc(t)}</span>`).join(" ")}</td><td>${r.to.map(t=>`<span class="pill to">${esc(t)}</span>`).join(" ")}</td>
       <td><span class="st ${stateOf(r)[0]}">${stateOf(r)[1]}</span></td>
-      <td>${r.ms.map(m=>`${esc(m.studentId)} ${esc(m.name)}${m.deal?' <span class="st done">약속</span>':''}${m.pair?`<br><small>${esc(m.pair[0])} → ${esc(m.pair[1])}</small>`:''}`).join("<br>")||'<span style="color:var(--muted)">—</span>'}</td>
+      <td>${r.ms.map(m=>`${esc(m.studentId)} ${esc(m.name)}${m.pair?`<br><small>${esc(m.pair[0])} → ${esc(m.pair[1])}</small>`:''}`).join("<br>")||'<span style="color:var(--muted)">—</span>'}</td>
       <td><button class="x" data-del="${r.id}" title="삭제">✕</button></td></tr>`).join("")
     : `<tr><td colspan="8" class="empty">해당하는 신청이 없어요.</td></tr>`;
   $("tBody").querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{
@@ -792,7 +792,7 @@ function renderAdmin(){
 $("xlsBtn").onclick=()=>{
   const rows=adminRows(); const wb=XLSX.utils.book_new();
   const head=["학번","반","번호","이름","학기","내놓고 싶은 과목","받고 싶은 과목","상태","약속한 교환(주는→받는)","맞교환 가능 상대"];
-  const line=r=>{ const p=parseSid(r.sid); return [r.sid,p.cls,p.no,r.name,r.sem,r.from.join(", "),r.to.join(", "),stateOf(r)[1],(r.ms[0]&&r.ms[0].pair)?`${r.ms[0].pair[0]} → ${r.ms[0].pair[1]}`:"",r.ms.map(m=>`${m.studentId} ${m.name}${m.deal?"(약속)":""}`).join(", ")]; };
+  const line=r=>{ const p=parseSid(r.sid); return [r.sid,p.cls,p.no,r.name,r.sem,r.from.join(", "),r.to.join(", "),stateOf(r)[1],(r.ms[0]&&r.ms[0].pair)?`${r.ms[0].pair[0]} → ${r.ms[0].pair[1]}`:"",r.ms.map(m=>`${m.studentId} ${m.name}`).join(", ")]; };
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head,...rows.map(line)]), "전체");
   groups.forEach(g=>{ const rs=rows.filter(r=>r.g===g.id); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head,...rs.map(line)]), `${g.sem} ${g.name}`.replace(/[\\/?*\[\]:]/g,"·").slice(0,31)); });
   XLSX.writeFile(wb, `선택과목_맞교환_${new Date().toISOString().slice(0,10)}.xlsx`);
