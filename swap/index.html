@@ -81,6 +81,11 @@
   .must .mh{ font-weight:800; color:var(--red); font-size:.98rem; margin-bottom:3px; }
   .must .mb{ font-size:.92rem; line-height:1.55; }
   .must .mb b{ color:var(--ink); }
+  .must .tips{ display:flex; flex-wrap:wrap; gap:5px; margin-top:9px; }
+  .must .tips span{ font-size:.78rem; font-weight:700; color:var(--body); background:#f2f3f7; border-radius:999px; padding:3px 9px; }
+  .must .warn2{ margin-top:7px; font-size:.78rem; color:var(--red); font-weight:600; }
+  .dealbox .dn{ font-size:.9rem; color:var(--ink); margin-top:8px; line-height:1.5; }
+  .dealbox .dh{ font-weight:800; color:var(--green); margin-bottom:8px; }
   .must .sec{ margin-top:12px; padding-top:12px; border-top:1px solid var(--line); font-size:.88rem; line-height:1.55; }
   .must .st2{ font-weight:800; color:var(--ink); margin-bottom:4px; font-size:.9rem; }
   .must ul, .must ol{ margin:0; padding-left:18px; } .must li{ margin:3px 0; }
@@ -106,6 +111,12 @@
   /* 카드 */
   .gcards{ display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
   #mineCards{ grid-template-columns:1fr; }
+  .board2{ grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
+  .dtbl td.n.clk{ cursor:pointer; color:var(--navy); text-decoration:underline; text-underline-offset:3px; }
+  .dtbl td.n.clk.on{ background:var(--blue-soft); }
+  .whorow td{ background:#f6f8ff; font-size:.84rem; }
+  .whorow .wl{ font-weight:800; color:var(--muted); font-size:.76rem; margin-bottom:4px; }
+  .who2{ display:inline-block; margin:2px 8px 2px 0; color:var(--ink); font-weight:600; }
   .card{ background:var(--surface); border-radius:18px; padding:18px 18px 18px; box-shadow:0 1px 4px rgba(10,18,51,.05); border:1px solid var(--line); position:relative; overflow:hidden; }
   .card.match{ border:2px solid var(--navy); }
   .ch{ display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; }
@@ -222,7 +233,7 @@
       <h1 class="gtitle">체포하겠어</h1>
       <div class="arrest">Subject under arrest</div>
       <p class="gdesc">바꾸고 싶은 과목을 올리면<br><b>반대로 바꾸고 싶은 친구</b>를 찾아줘요.</p>
-      <div class="must"><div class="mh">⚠️ 신청서를 내야 진짜 바뀌어요</div><div class="mb">여기서는 바꿀 친구만 찾아요. 찾으면 <b>둘 다 변경 신청서</b>를 <b>1월&nbsp;4일(월)까지</b> 내세요.</div></div>
+      <div class="must"><div class="mh">⚠️ 신청서를 내야 진짜 바뀌어요</div><div class="mb">여기서는 바꿀 친구만 찾아요. 약속하면 <b>둘 다 변경 신청서</b>를 내야 해요.</div></div>
     </div>
     <div class="gcard">
       <span class="sticker">Identification</span>
@@ -259,24 +270,9 @@
       <div class="banner" id="banner" style="display:none"></div>
       <div class="must">
         <div class="mh">⚠️ 신청서를 내야 진짜 바뀌어요</div>
-        <div class="mb">여기서는 바꿀 친구만 찾아요. 실제로 바꾸려면 <b>두 사람 모두 선택과목 변경 신청서</b>를 써서 <b>1월&nbsp;4일(월)까지</b> 1층 교무센터1 조민영 선생님께 내야 해요.</div>
-        <div class="sec">
-          <div class="st2">이렇게 하면 돼요</div>
-          <ol>
-            <li><b>내놓을 과목</b>, <b>받고 싶은 과목</b>을 눌러 등록</li>
-            <li>맞는 친구가 생기면 <b>반·이름</b>이 아래에 바로 떠요</li>
-            <li>둘 다 <b>변경 신청서</b> 제출하고 <b>[교환 완료]</b>!</li>
-          </ol>
-        </div>
-        <div class="sec">
-          <div class="st2">꼭 확인하세요</div>
-          <ul>
-            <li>신청서는 <b>담임선생님께</b> 받아요. <b>담임·보호자·학생 서명</b>이 모두 있어야 해요.</li>
-            <li>신청서를 내면 <b>다시 바꿀 수 없어요.</b> 사유가 타당해야 하고, 인원·시간표 때문에 안 될 수도 있어요.</li>
-            <li>결과는 1월 8일 방학 전에 담임선생님이 알려줘요.</li>
-            <li class="warn">바꿔 주는 대가로 돈·물건을 요구하거나 억지로 바꾸게 하면 <b>학교폭력</b>이 될 수 있어요.</li>
-          </ul>
-        </div>
+        <div class="mb">교환 약속을 하면 <b>둘 다 변경 신청서</b>를 <b>1월&nbsp;4일(월)까지</b> 교무센터1 조민영 선생님께 내세요.</div>
+        <div class="tips"><span>신청서는 담임쌤께</span><span>담임·보호자·학생 서명</span><span>제출 후 재변경 불가</span></div>
+        <div class="warn2">돈·물건 요구나 강요는 학교폭력이 될 수 있어요</div>
       </div>
       <div class="semtabs" id="semMine"></div>
       <div class="gcards" id="mineCards"><div class="empty">불러오는 중…</div></div>
@@ -286,7 +282,7 @@
     <div class="panel" id="pBoard">
       <div class="semtabs" id="semBoard"></div>
       <div id="boardBody"></div>
-      <p class="note">이름 없이 숫자만 보여요. ‘맞교환 가능’은 서로 반대로 원하는 학생이 둘 다 있다는 뜻이에요.</p>
+      <p class="note" id="boardNote">교환을 찾는 중인 학생 수예요. 이름은 보이지 않아요.</p>
     </div>
 
     <!-- 교사: 신청 현황 -->
@@ -296,7 +292,7 @@
       <div class="kpis" id="kpis"></div>
       <div class="ttools">
         <select id="fSem"></select>
-        <select id="fSt"><option value="all">전체 상태</option><option value="open">교환 찾는 중</option><option value="match">매칭 있음</option><option value="nomatch">매칭 없음</option><option value="done">교환 완료</option></select>
+        <select id="fSt"><option value="all">전체 상태</option><option value="open">교환 찾는 중</option><option value="match">매칭 있음</option><option value="nomatch">매칭 없음</option><option value="done">약속 완료</option></select>
         <span class="sp"></span>
         <button class="btn ghost" id="xlsBtn">⬇ 엑셀 다운로드</button>
       </div>
@@ -468,6 +464,10 @@ function dealOf(aId,bId){
   if((ab&&ab.status==="accepted")||(ba&&ba.status==="accepted")) return "accepted";
   return null;
 }
+function partnerOf(dId){
+  const q=Object.values(reqAll).find(x=>x.status==="accepted" && (x.fromId===dId || x.toId===dId));
+  return q ? (q.fromId===dId ? q.toId : q.fromId) : null;
+}
 function pendingInCount(){
   let n=0;
   demand.filter(d=>d.id.startsWith(myPid+"_") && d.status==="open").forEach(r=>{
@@ -505,7 +505,7 @@ function renderMine(){
   if(ae && ae.matches && ae.matches("[data-note]")){ if(!ae.dataset.wait){ ae.dataset.wait="1"; ae.addEventListener("blur",()=>setTimeout(renderMine,50),{once:true}); } return; }
   const b=$("banner");
   b.className = "banner closed"; b.style.display = gateOpen ? "none" : "flex";
-  b.textContent = gateOpen ? "지금 신청할 수 있어요" : "지금은 새로 신청할 수 없어요 (확인·완료·취소는 가능)";
+  b.textContent = gateOpen ? "지금 신청할 수 있어요" : "지금은 새로 신청할 수 없어요 (확인·수락·취소는 가능)";
   semMine = semTabs($("semMine"), semMine, v=>semMine=v);
   const list=groups.filter(g=>g.sem===semMine);
   $("mineCards").innerHTML = list.map(cardHtml).join("") || `<div class="empty">과목이 아직 없어요.</div>`;
@@ -516,9 +516,17 @@ function cardHtml(g){
   if(r && !editing.has(g.id)){
     const ms = r.status==="open" ? matchesOf(r) : [];
     const nIn = ms.filter(m=>{ const q=reqAll[reqKey(m.id,r.id)]; return q&&q.status==="sent"&&!dealOf(r.id,m.id); }).length;
-    const head=`<div class="ch"><span class="t">${esc(g.name)}</span>${nIn?`<span class="inbox">받은 요청 ${nIn}</span>`:`<span class="st ${r.status}">${r.status==="done"?"교환 완료":"교환 찾는 중"}</span>`}</div>
+    const head=`<div class="ch"><span class="t">${esc(g.name)}</span>${nIn?`<span class="inbox">받은 요청 ${nIn}</span>`:`<span class="st ${r.status}">${r.status==="done"?"약속 완료":"교환 찾는 중"}</span>`}</div>
       <div class="sum"><div class="lb">내놓을 과목</div><div class="flow">${r.from.map(t=>`<span class="pill from">${esc(t)}</span>`).join("")}</div><div class="lb">받고 싶은 과목</div><div class="flow">${r.to.map(t=>`<span class="pill to">${esc(t)}</span>`).join("")}</div></div>`;
     let body="";
+    if(r.status==="done"){
+      const pid=partnerOf(r.id), p=pid?demand.find(x=>x.id===pid):null;
+      const give=p?inter(r.from,p.to).join("·"):"", get=p?inter(p.from,r.to).join("·"):"";
+      body=`<div class="mbox dealbox"><div class="dh">✓ 교환 약속 완료!</div>`
+        + (pid?`<div class="mrow deal" data-cid="${pid}"><span class="nm">불러오는 중…</span>${p?`<span class="w">내 <span class="r">${esc(give)}</span> 주고 → 친구 <span class="g">${esc(get)}</span> 받기</span>`:""}</div>`:"")
+        + `<div class="dn">이제 둘 다 <b>변경 신청서</b>를 써서 <b>1월&nbsp;4일(월)까지</b> 제출하세요.</div>`
+        + `<div class="none" style="margin-top:8px">약속을 취소해야 하면 담임선생님께 말해 주세요.</div></div>`;
+    }
     if(r.status==="open"){
       const near = demand.filter(o=>o.g===g.id && o.status==="open" && o.id!==r.id && inter(o.from,r.to).length).length;
       body = `<div class="mbox"><div class="h ${ms.length?"yay":""}">${ms.length?`<span class="k">찾았다!</span>바꿀 수 있는 친구 ${ms.length}명`:"아직 바꿀 수 있는 친구가 없어요"}</div>`
@@ -527,9 +535,8 @@ function cardHtml(g){
         + `</div>`;
     }
     const btns = r.status==="open"
-      ? `<button class="btn ghost" data-act="edit" ${gateOpen?"":"disabled"}>수정</button><button class="btn ok" data-act="done">교환 완료</button><button class="btn danger" data-act="del">신청 취소</button>`
-      : `<button class="btn ghost" data-act="reopen" ${gateOpen?"":"disabled"}>다시 찾기</button><button class="btn danger" data-act="del">기록 삭제</button>`;
-    return `<div class="card ${ms.length?"match":""}" data-g="${g.id}">${head}${body}<div class="row">${btns}</div><div class="msg"></div></div>`;
+      ? `<div class="row"><button class="btn ghost" data-act="edit" ${gateOpen?"":"disabled"}>수정</button><button class="btn danger" data-act="del">신청 취소</button></div>` : "";
+    return `<div class="card ${(ms.length||r.status==="done")?"match":""}" data-g="${g.id}">${head}${body}${btns}<div class="msg"></div></div>`;
   }
   const d = draft[g.id] || (r ? {from:new Set(r.from), to:new Set(r.to)} : {from:new Set(), to:new Set()});
   draft[g.id]=d;
@@ -546,7 +553,7 @@ function rowHtml(r,m){
   const out=reqAll[reqKey(r.id,m.id)], inn=reqAll[reqKey(m.id,r.id)];
   const deal=dealOf(r.id,m.id);
   let act="", cls="";
-  if(deal){ cls="deal"; act=`<div class="rstate ok">✓ 교환 약속! 둘 다 변경 신청서를 써서 1월 4일(월)까지 제출하세요</div>`; }
+  if(deal){ cls="deal"; act=`<div class="rstate ok">✓ 교환 약속 완료!</div>`; }
   else if(inn && inn.status==="sent"){ cls="in";
     act=`<div class="rin"><b>이 친구가 교환하자고 했어요!</b>${inn.note?`<span class="q">“${esc(inn.note)}”</span>`:""}</div>
       <div class="rbtns"><button class="btn sm ok" data-acc="${inn.id}">수락하기</button><button class="btn sm" data-dec="${inn.id}">거절</button></div>`; }
@@ -564,7 +571,16 @@ async function sendReq(g,r,mId,msg){
   }catch(e){ console.error(e); msg.className="msg err"; msg.textContent="보내지 못했어요. 친구 신청이 바뀌었을 수 있어요. 새로고침해 주세요."; }
 }
 async function answerReq(id,status,msg){
-  try{ await setDoc(evDoc("reqs",id), { status, answeredAt:serverTimestamp() }, {merge:true}); }
+  try{
+    const q=reqAll[id];
+    const b=writeBatch(db);
+    b.set(evDoc("reqs",id), { status, answeredAt:serverTimestamp() }, {merge:true});
+    if(status==="accepted" && q){
+      b.set(evDoc("demand",q.toId), { status:"done", updatedAt:serverTimestamp() }, {merge:true});
+      b.set(evDoc("demand",q.fromId), { status:"done", updatedAt:serverTimestamp() }, {merge:true});
+    }
+    await b.commit();
+  }
   catch(e){ console.error(e); msg.className="msg err"; msg.textContent="처리하지 못했어요. 잠시 후 다시 시도해 주세요."; }
 }
 function bindCard(g){
@@ -582,7 +598,7 @@ function bindCard(g){
   const r=demand.find(d=>d.id===myId(g.id));
   el.querySelectorAll("[data-note]").forEach(i=>i.oninput=()=>{ noteDraft[i.dataset.note]=i.value; });
   el.querySelectorAll("[data-send]").forEach(b=>b.onclick=()=>{ b.disabled=true; sendReq(g,r,b.dataset.send,msg); });
-  el.querySelectorAll("[data-acc]").forEach(b=>b.onclick=()=>{ if(confirm("교환을 수락할까요?\n신청서를 내면 다시 바꿀 수 없으니 한 번 더 생각해 보세요.")) answerReq(b.dataset.acc,"accepted",msg); });
+  el.querySelectorAll("[data-acc]").forEach(b=>b.onclick=()=>{ if(confirm("이 친구와 교환을 약속할까요?\n약속하면 다른 친구 목록에서 빠지고, 둘 다 변경 신청서를 내야 해요.\n(신청서를 내면 다시 바꿀 수 없어요)")) answerReq(b.dataset.acc,"accepted",msg); });
   el.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{ if(confirm("이 요청을 거절할까요?")) answerReq(b.dataset.dec,"declined",msg); });
   el.querySelectorAll("[data-rcancel]").forEach(b=>b.onclick=async()=>{ try{ await deleteDoc(evDoc("reqs",b.dataset.rcancel)); }catch(e){ console.error(e); } });
 }
@@ -601,15 +617,6 @@ async function act(g,a,msg){
     }catch(e){ fail(e); }
     return;
   }
-  if(a==="done"){
-    if(!confirm("두 사람 모두 변경 신청서를 제출했나요?\n완료하면 다른 친구들의 매칭 목록에서 빠져요.")) return;
-    try{ await setDoc(evDoc("demand",id), { status:"done", updatedAt:serverTimestamp() }, {merge:true}); }catch(e){ fail(e); }
-    return;
-  }
-  if(a==="reopen"){
-    try{ await setDoc(evDoc("demand",id), { status:"open", updatedAt:serverTimestamp() }, {merge:true}); }catch(e){ fail(e); }
-    return;
-  }
   if(a==="del"){
     if(!confirm("이 학기의 교환 신청을 삭제할까요?")) return;
     try{ const b=writeBatch(db); b.delete(evDoc("demand",id)); b.delete(evDoc("contacts",id)); await b.commit(); delete draft[g.id]; }catch(e){ fail(e); }
@@ -624,35 +631,47 @@ async function loadContact(cid,row){
 }
 
 /* ===== 과목별 수요 ===== */
+let boardOpen=null; // 교사: 펼친 칸 "gid|과목|out/in"
 function renderBoard(){
-  semBoard = semTabs($("semBoard"), semBoard, v=>semBoard=v);
+  $("semBoard").style.display="none";
+  $("boardNote").textContent = role==="teacher" ? "숫자를 누르면 해당 학생 이름이 보여요. (교사 화면에서만)" : "교환을 찾는 중인 학생 수예요. 이름은 보이지 않아요.";
   const open=demand.filter(d=>d.status==="open");
-  $("boardBody").innerHTML = `<div class="gcards">` + groups.filter(g=>g.sem===semBoard).map(g=>{
+  const isT=role==="teacher";
+  $("boardBody").innerHTML = `<div class="gcards board2">` + groups.map(g=>{
     const ds=open.filter(d=>d.g===g.id);
-    const out={}, inn={}, pair={};
-    ds.forEach(d=>{ d.from.forEach(f=>out[f]=(out[f]||0)+1); d.to.forEach(t=>inn[t]=(inn[t]||0)+1); d.from.forEach(f=>d.to.forEach(t=>{ const k=f+"→"+t; pair[k]=(pair[k]||0)+1; })); });
-    const mx=Math.max(1,...Object.values(out),...Object.values(inn));
-    const rows=g.courses.map(c=>`<tr><td>${esc(c)}</td>
-      <td class="n ${out[c]?"":"z"}">${out[c]||0}<div class="bar"><i style="width:${(out[c]||0)/mx*100}%;background:#8a90a8"></i></div></td>
-      <td class="n ${inn[c]?"":"z"}">${inn[c]||0}<div class="bar"><i style="width:${(inn[c]||0)/mx*100}%;background:var(--navy)"></i></div></td></tr>`).join("");
-    const paths=Object.entries(pair).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>{
-      const [a,b]=k.split("→"); const rev=pair[b+"→"+a]||0;
-      return `<div class="path"><span class="pill from">${esc(a)}</span><span class="arrow">→</span><span class="pill to">${esc(b)}</span>${rev?`<span class="tag">맞교환 가능</span>`:""}<span class="c">${n}명</span></div>`;
+    const out={}, inn={};
+    ds.forEach(d=>{ d.from.forEach(f=>(out[f] ||= []).push(d)); d.to.forEach(t=>(inn[t] ||= []).push(d)); });
+    const mx=Math.max(1,...g.courses.map(c=>Math.max((out[c]||[]).length,(inn[c]||[]).length)));
+    const cell=(c,kind,arr,color)=>{
+      const n=arr.length, key=`${g.id}|${c}|${kind}`;
+      const clk = isT && n ? ` data-bk="${esc(key)}" class="n clk${boardOpen===key?" on":""}"` : ` class="n ${n?"":"z"}"`;
+      return `<td${clk}>${n}<div class="bar"><i style="width:${n/mx*100}%;background:${color}"></i></div></td>`;
+    };
+    const rows=g.courses.map(c=>{
+      let tr=`<tr><td>${esc(c)}</td>${cell(c,"out",out[c]||[],"#8a90a8")}${cell(c,"in",inn[c]||[],"var(--navy)")}</tr>`;
+      if(isT && boardOpen && boardOpen.startsWith(`${g.id}|${c}|`)){
+        const kind=boardOpen.split("|")[2], arr=(kind==="out"?out[c]:inn[c])||[];
+        const names=arr.map(d=>contacts[d.id]).filter(Boolean).sort((x,y)=>String(x.studentId).localeCompare(String(y.studentId)))
+          .map(x=>`<span class="who2">${esc(x.studentId)} ${esc(x.name)}</span>`).join("");
+        tr+=`<tr class="whorow"><td colspan="3"><div class="wl">${kind==="out"?"내놓은 학생":"받고 싶은 학생"}</div>${names||"—"}</td></tr>`;
+      }
+      return tr;
     }).join("");
-    return `<div class="card"><div class="ch"><span class="t">${esc(g.name)}</span><span class="m">교환 찾는 중 ${ds.length}명</span></div>
-      <table class="dtbl"><thead><tr><th>과목</th><th style="text-align:center">내놓음</th><th style="text-align:center">받고 싶음</th></tr></thead><tbody>${rows}</tbody></table>
-      ${paths?`<div class="paths"><span class="ph">많이 원하는 교환</span>${paths}</div>`:""}</div>`;
+    return `<div class="card"><div class="ch"><span class="t">${esc(g.name)}</span><span class="m">찾는 중 ${ds.length}명</span></div>
+      <table class="dtbl"><thead><tr><th>과목</th><th style="text-align:center">내놓음</th><th style="text-align:center">받고 싶음</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   }).join("") + `</div>`;
+  if(isT) $("boardBody").querySelectorAll("[data-bk]").forEach(td=>td.onclick=()=>{ boardOpen = boardOpen===td.dataset.bk?null:td.dataset.bk; renderBoard(); });
 }
 
 /* ===== 교사: 신청 현황 ===== */
 $("openBtn").onclick=()=>{ if(confirm("교환 신청 등록을 열까요?")) setDoc(evDoc("config","gate"),{open:true},{merge:true}).catch(e=>alert("오류: "+e.message)); };
-$("closeBtn").onclick=()=>{ if(confirm("등록을 닫을까요? 학생들은 매칭 확인·완료·취소만 할 수 있어요.")) setDoc(evDoc("config","gate"),{open:false},{merge:true}).catch(e=>alert("오류: "+e.message)); };
+$("closeBtn").onclick=()=>{ if(confirm("등록을 닫을까요? 학생들은 매칭 확인·수락·취소만 할 수 있어요.")) setDoc(evDoc("config","gate"),{open:false},{merge:true}).catch(e=>alert("오류: "+e.message)); };
 ["fSem","fSt"].forEach(id=>$(id).onchange=()=>{ filt={sem:$("fSem").value,st:$("fSt").value}; renderAdmin(); });
 function adminRows(){
   return demand.map(d=>{
     const c=contacts[d.id]||{}; const g=grpOf(d.g)||{name:"(삭제된 묶음)",sem:"?"};
-    const ms=matchesOf(d).filter(m=>contacts[m.id]).map(m=>({...contacts[m.id], deal:dealOf(d.id,m.id)}));
+    let ms=matchesOf(d).filter(m=>contacts[m.id]).map(m=>({...contacts[m.id], deal:dealOf(d.id,m.id)}));
+    if(d.status==="done"){ const pid=partnerOf(d.id); ms = pid&&contacts[pid] ? [{...contacts[pid], deal:"accepted"}] : []; }
     return { ...d, name:c.name||"?", sid:c.studentId||"", gname:g.name, sem:g.sem, ms };
   }).sort((a,b)=>String(a.sid).localeCompare(String(b.sid)) || String(a.sem).localeCompare(String(b.sem)));
 }
@@ -667,14 +686,14 @@ function renderAdmin(){
     <div class="kpi"><div class="v">${new Set(all.map(r=>r.sid)).size}</div><div class="l">신청 학생</div></div>
     <div class="kpi"><div class="v">${open.length}</div><div class="l">교환 찾는 중(건)</div></div>
     <div class="kpi"><div class="v">${open.filter(r=>r.ms.length).length}</div><div class="l">매칭 있는 신청</div></div>
-    <div class="kpi"><div class="v">${all.length-open.length}</div><div class="l">교환 완료</div></div>`;
+    <div class="kpi"><div class="v">${all.length-open.length}</div><div class="l">약속 완료(건)</div></div>`;
   const list=all.filter(r=>(filt.sem==="all"||r.g===filt.sem)&&(
     filt.st==="all" || (filt.st==="open"&&r.status==="open") || (filt.st==="done"&&r.status==="done") ||
     (filt.st==="match"&&r.status==="open"&&r.ms.length) || (filt.st==="nomatch"&&r.status==="open"&&!r.ms.length)));
   $("tBody").innerHTML = list.length ? list.map(r=>`<tr>
       <td class="num">${esc(r.sid)}</td><td class="nm">${esc(r.name)}</td><td>${esc(r.sem)}</td>
       <td>${r.from.map(t=>`<span class="pill from">${esc(t)}</span>`).join(" ")}</td><td>${r.to.map(t=>`<span class="pill to">${esc(t)}</span>`).join(" ")}</td>
-      <td><span class="st ${r.status}">${r.status==="done"?"완료":"찾는 중"}</span></td>
+      <td><span class="st ${r.status}">${r.status==="done"?"약속 완료":"찾는 중"}</span></td>
       <td>${r.ms.map(m=>`${esc(m.studentId)} ${esc(m.name)}${m.deal?' <span class="st done">약속</span>':''}`).join("<br>")||'<span style="color:var(--muted)">—</span>'}</td>
       <td><button class="x" data-del="${r.id}" title="삭제">✕</button></td></tr>`).join("")
     : `<tr><td colspan="8" class="empty">해당하는 신청이 없어요.</td></tr>`;
@@ -687,7 +706,7 @@ function renderAdmin(){
 $("xlsBtn").onclick=()=>{
   const rows=adminRows(); const wb=XLSX.utils.book_new();
   const head=["학번","반","번호","이름","학기","내놓을 과목","받고 싶은 과목","상태","맞교환 가능 상대"];
-  const line=r=>{ const p=parseSid(r.sid); return [r.sid,p.cls,p.no,r.name,r.sem,r.from.join(", "),r.to.join(", "),r.status==="done"?"교환 완료":"찾는 중",r.ms.map(m=>`${m.studentId} ${m.name}${m.deal?"(약속)":""}`).join(", ")]; };
+  const line=r=>{ const p=parseSid(r.sid); return [r.sid,p.cls,p.no,r.name,r.sem,r.from.join(", "),r.to.join(", "),r.status==="done"?"약속 완료":"찾는 중",r.ms.map(m=>`${m.studentId} ${m.name}${m.deal?"(약속)":""}`).join(", ")]; };
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head,...rows.map(line)]), "전체");
   groups.forEach(g=>{ const rs=rows.filter(r=>r.g===g.id); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head,...rs.map(line)]), `${g.sem} ${g.name}`.replace(/[\\/?*\[\]:]/g,"·").slice(0,31)); });
   XLSX.writeFile(wb, `선택과목_맞교환_${new Date().toISOString().slice(0,10)}.xlsx`);
