@@ -462,7 +462,7 @@ function subscribe(){
     const g = s.exists() && Array.isArray(s.data().groups) && s.data().groups.length ? s.data().groups : null;
     groups = g || DEFAULT_GROUPS; groupsSaved=!!g; renderAll();
   }, e=>console.error(e)));
-  unsub.push(onSnapshot(evCol("demand"), s=>{ demand=s.docs.map(d=>({id:d.id,...d.data(), from:arr(d.data().from), to:arr(d.data().to)})); renderAll(); }, e=>console.error(e)));
+  unsub.push(onSnapshot(evCol("demand"), s=>{ demand=s.docs.map(d=>({id:d.id,...d.data(), from:arr(d.data().from), to:arr(d.data().to)})); healStale(); renderAll(); }, e=>console.error(e)));
   if(role==="student"){
     unsub.push(onSnapshot(query(evCol("reqs"), where("toPid","==",myPid)), s=>{ reqIn={}; s.docs.forEach(d=>reqIn[d.id]={id:d.id,...d.data()}); syncReqs(); }, e=>console.error(e)));
     unsub.push(onSnapshot(query(evCol("reqs"), where("fromPid","==",myPid)), s=>{ reqOut={}; s.docs.forEach(d=>reqOut[d.id]={id:d.id,...d.data()}); syncReqs(); }, e=>console.error(e)));
@@ -476,10 +476,26 @@ const myId=(gid)=>`${myPid}_${gid}`;
 const isMatch=(a,b)=>a.id!==b.id && a.g===b.g && a.status==="open" && b.status==="open" && inter(a.from,b.to).length && inter(b.from,a.to).length;
 const matchesOf=(r)=>demand.filter(o=>isMatch(r,o));
 
-function syncReqs(){ reqAll={...reqIn,...reqOut}; renderAll(); }
+function syncReqs(){ reqAll={...reqIn,...reqOut}; healStale(); renderAll(); }
+// 예전 약속이 남아 있는데 내 신청은 다시 '찾는 중'이면(재등록·삭제 후 다시 등록 등) 그 약속을 정리
+const healed=new Set();
+function healStale(){
+  if(role!=="student" || !myPid) return;
+  Object.values(reqAll).forEach(q=>{
+    if(q.status!=="accepted" || healed.has(q.id)) return;
+    const mineId = q.fromPid===myPid ? q.fromId : q.toPid===myPid ? q.toId : null; if(!mineId) return;
+    const d=demand.find(x=>x.id===mineId); if(!d || d.status!=="open") return;
+    const du=d.updatedAt?.seconds, qa=q.answeredAt?.seconds;
+    if(!du || !qa || du<=qa) return;   // 수락 직후 잠깐 어긋난 상태는 건드리지 않음
+    healed.add(q.id);
+    setDoc(evDoc("reqs",q.id), { status:"cancelled", answeredAt:serverTimestamp() }, {merge:true}).catch(e=>console.error(e));
+  });
+}
 const reqKey=(a,b)=>`${a}__${b}`;
 // 두 신청 사이의 요청 상태
 function dealOf(aId,bId){
+  const da=demand.find(d=>d.id===aId), db_=demand.find(d=>d.id===bId);
+  if(!da || !db_ || da.status!=="done" || db_.status!=="done") return null;   // 둘 다 '약속 완료'일 때만 약속으로 봄
   const ab=reqAll[reqKey(aId,bId)], ba=reqAll[reqKey(bId,aId)];
   if((ab&&ab.status==="accepted")||(ba&&ba.status==="accepted")) return "accepted";
   return null;
