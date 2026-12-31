@@ -525,7 +525,7 @@ function cardHtml(g){
       body=`<div class="mbox dealbox"><div class="dh">✓ 교환 약속 완료!</div>`
         + (pid?`<div class="mrow deal" data-cid="${pid}"><span class="nm">불러오는 중…</span>${p?`<span class="w">내 <span class="r">${esc(give)}</span> 주고 → 친구 <span class="g">${esc(get)}</span> 받기</span>`:""}</div>`:"")
         + `<div class="dn">이제 둘 다 <b>변경 신청서</b>를 써서 <b>1월&nbsp;4일(월)까지</b> 제출하세요.</div>`
-        + `<div class="none" style="margin-top:8px">약속을 취소해야 하면 담임선생님께 말해 주세요.</div></div>`;
+        + `</div>`;
     }
     if(r.status==="open"){
       const near = demand.filter(o=>o.g===g.id && o.status==="open" && o.id!==r.id && inter(o.from,r.to).length).length;
@@ -535,7 +535,8 @@ function cardHtml(g){
         + `</div>`;
     }
     const btns = r.status==="open"
-      ? `<div class="row"><button class="btn ghost" data-act="edit" ${gateOpen?"":"disabled"}>수정</button><button class="btn danger" data-act="del">신청 취소</button></div>` : "";
+      ? `<div class="row"><button class="btn ghost" data-act="edit" ${gateOpen?"":"disabled"}>수정</button><button class="btn danger" data-act="del">신청 취소</button></div>`
+      : `<div class="row"><button class="btn danger" data-act="unDeal" ${gateOpen?"":"disabled"}>약속 취소</button></div>`;
     return `<div class="card ${(ms.length||r.status==="done")?"match":""}" data-g="${g.id}">${head}${body}${btns}<div class="msg"></div></div>`;
   }
   const d = draft[g.id] || (r ? {from:new Set(r.from), to:new Set(r.to)} : {from:new Set(), to:new Set()});
@@ -614,6 +615,19 @@ async function act(g,a,msg){
       b.set(evDoc("demand",id), { g:g.id, from:[...d.from], to:[...d.to], status:"open", updatedAt:serverTimestamp() });
       b.set(evDoc("contacts",id), { g:g.id, name:me.name, studentId:me.sid });
       await b.commit(); editing.delete(g.id); delete draft[g.id];
+    }catch(e){ fail(e); }
+    return;
+  }
+  if(a==="unDeal"){
+    const q=Object.values(reqAll).find(x=>x.status==="accepted" && (x.fromId===id || x.toId===id));
+    if(!q){ msg.className="msg err"; msg.textContent="약속 정보를 찾지 못했어요. 담임선생님께 말해 주세요."; return; }
+    if(!confirm("교환 약속을 취소할까요?\n두 사람 모두 다시 '교환 찾는 중'으로 돌아가요.\n(이미 신청서를 냈다면 담임선생님께 꼭 말해 주세요)")) return;
+    try{
+      const b=writeBatch(db);
+      b.set(evDoc("reqs",q.id), { status:"cancelled", answeredAt:serverTimestamp() }, {merge:true});
+      b.set(evDoc("demand",q.fromId), { status:"open", updatedAt:serverTimestamp() }, {merge:true});
+      b.set(evDoc("demand",q.toId), { status:"open", updatedAt:serverTimestamp() }, {merge:true});
+      await b.commit();
     }catch(e){ fail(e); }
     return;
   }
