@@ -173,6 +173,8 @@
   .pick > span{ width:100%; }
   .pk{ font:inherit; font-size:.85rem; font-weight:700; padding:6px 10px; border-radius:999px; border:1.5px solid #cdd6f5; background:#fff; color:var(--body); cursor:pointer; }
   .pk.on{ background:var(--navy); border-color:var(--navy); color:#fff; }
+  .rule{ font-size:.82rem; color:var(--body); background:#fff; border:1px dashed #cdd6f5; border-radius:10px; padding:8px 10px; margin:4px 0 10px; line-height:1.5; }
+  .rule .r{ color:#4a5170; } .rule .g{ color:var(--navy); }
   .mrow.in{ background:#fff8e6; border-color:#f2c869; }
   .mrow.deal{ background:var(--green-soft); border-color:#9fd9b8; }
   .ract{ grid-column:1 / -1; margin-top:8px; }
@@ -566,8 +568,9 @@ function cardHtml(g){
     if(r.status==="open"){
       const near = demand.filter(o=>o.g===g.id && o.status==="open" && o.id!==r.id && inter(o.from,r.to).length).length;
       body = `<div class="mbox"><div class="h ${ms.length?"yay":""}">${ms.length?`<span class="k">찾았다!</span>바꿀 수 있는 친구 ${ms.length}명`:"아직 바꿀 수 있는 친구가 없어요"}</div>`
+        + `<div class="rule">👀 <b>서로 딱 맞는 친구만</b> 보여요.<br>내가 <b class="r">내놓고 싶은 과목</b>을 원하고, 내가 <b class="g">받고 싶은 과목</b>을 내놓은 친구예요.</div>`
         + (ms.length ? ms.map(m=>rowHtml(r,m)).join("")
-          : `<div class="none">반대로 바꾸고 싶은 친구가 등록하면 바로 여기에 떠요. 가끔 다시 들어와 확인해 주세요.<br>참고: 내가 원하는 과목을 내놓은 친구 ${near}명 (다른 과목을 원하는 중)</div>`)
+          : `<div class="none">조건이 맞는 친구가 등록하면 바로 여기에 떠요. 가끔 다시 들어와 확인해 주세요.<br>참고: 내가 원하는 과목을 내놓은 친구 ${near}명 (다른 과목을 원하는 중)</div>`)
         + `</div>`;
     }
     const btns = r.status==="open"
