@@ -188,7 +188,7 @@
   .preview{ margin-top:10px; font-size:.85rem; }
   .preview .g{ margin:5px 0; }
   #pAdmin, #pCfg{ }
-  @media (min-width:900px){ .wrap.wide{ max-width:1000px; } }
+  @media (min-width:900px){ .wrap.wide, body.wide .apphead .in, body.wide .tabbar{ max-width:1000px; } }
   @media (max-width:560px){
     .kpis{ grid-template-columns:repeat(2,1fr); }
     .gcards{ grid-template-columns:1fr; }
@@ -398,12 +398,12 @@ $("outBtn").onclick=()=>{
 };
 
 function enterStudent(){
-  role="student"; $("mainWrap").classList.remove("wide"); $("who").textContent=`${me.name} (${me.sid})`;
+  role="student"; $("mainWrap").classList.remove("wide"); document.body.classList.remove("wide"); $("who").textContent=`${me.name} (${me.sid})`;
   buildTabs([{id:"mine",label:"내 교환 신청"},{id:"board",label:"과목별 수요"}]);
   showApp(); showTab("mine");
 }
 function enterTeacher(){
-  role="teacher"; $("mainWrap").classList.add("wide"); $("who").textContent="교사";
+  role="teacher"; $("mainWrap").classList.add("wide"); document.body.classList.add("wide"); $("who").textContent="교사";
   buildTabs([{id:"admin",label:"신청 현황"},{id:"board",label:"과목별 수요"},{id:"cfg",label:"과목 설정"}]);
   showApp(); showTab("admin");
 }
