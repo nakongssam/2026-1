@@ -112,11 +112,17 @@
   /* 카드 */
   .gcards{ display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
   #mineCards{ grid-template-columns:1fr; }
-  .brow{ display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 10px; padding:9px 0; border-bottom:1px solid var(--line); }
-  .brow:last-child{ border-bottom:none; }
+  .brow{ position:relative; display:flex; flex-direction:column; gap:6px; padding:10px 12px 12px; margin-bottom:8px; background:#f7f8fb; border:1px solid var(--line); border-radius:12px; }
+  .bline{ display:flex; flex-direction:column; gap:4px; }
+  .bl{ font-size:.74rem; font-weight:800; }
+  .bl.give{ color:#6b7190; } .bl.want{ color:var(--navy); }
+  .bchips{ flex:1; min-width:0; display:flex; flex-wrap:wrap; gap:4px; }
+  .brow .pill.from{ background:#fff; border:1px solid #d7dae6; color:#4a5170; }
+  .brow .pill.to{ background:var(--navy); color:#fff; }
+  .brow:last-child{ margin-bottom:0; }
   .bflow{ display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
-  .bn{ font-weight:800; color:var(--ink); font-size:.9rem; white-space:nowrap; }
-  .bwho{ grid-column:1 / -1; font-size:.78rem; color:var(--muted); }
+  .bn{ position:absolute; top:9px; right:12px; font-weight:800; color:var(--ink); font-size:.9rem; white-space:nowrap; }
+  .bwho{ font-size:.78rem; color:var(--muted); border-top:1px dashed var(--line); padding-top:6px; }
   .blegend{ display:flex; align-items:center; gap:5px; font-size:.75rem; margin:2px 0 6px; opacity:.8; }
   .blegend .pill{ font-size:.72rem; padding:2px 8px; }
   .board2{ grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
@@ -716,7 +722,7 @@ async function loadContact(cid,row){
 function renderBoard(){
   $("semBoard").style.display="none";
   const isT=role==="teacher";
-  $("boardNote").textContent = isT ? "학생별 신청을 묶어서 보여줘요. (교사 화면에서는 이름도 보여요)" : "누가 어떤 과목을 내놓고 무엇을 원하는지 보여줘요. 이름은 보이지 않아요.";
+  $("boardNote").textContent = isT ? "학생별 신청을 묶어서 보여줘요. (교사 화면에서는 이름도 보여요)" : "한 칸이 한 학생의 신청이에요. 이름은 보이지 않아요.";
   const open=demand.filter(d=>d.status==="open");
   $("boardBody").innerHTML = `<div class="gcards board2">` + groups.map(g=>{
     const ds=open.filter(d=>d.g===g.id);
@@ -730,10 +736,11 @@ function renderBoard(){
     }).map(([k,arr])=>{
       const [f,t]=k.split("→");
       const names = isT ? `<div class="bwho">${arr.map(d=>contacts[d.id]).filter(Boolean).map(c=>`${esc(c.studentId)} ${esc(c.name)}`).join(" · ")}</div>` : "";
-      return `<div class="brow"><div class="bflow">${f.split("|").map(x=>`<span class="pill from">${esc(x)}</span>`).join("")}<span class="arrow">→</span>${t.split("|").map(x=>`<span class="pill to">${esc(x)}</span>`).join("")}</div><span class="bn">${arr.length}명</span>${names}</div>`;
+      return `<div class="brow"><span class="bn">${arr.length}명</span>
+        <div class="bline"><span class="bl give">내놓고 싶은 과목</span><div class="bchips">${f.split("|").map(x=>`<span class="pill from">${esc(x)}</span>`).join("")}</div></div>
+        <div class="bline"><span class="bl want">받고 싶은 과목</span><div class="bchips">${t.split("|").map(x=>`<span class="pill to">${esc(x)}</span>`).join("")}</div></div>${names}</div>`;
     }).join("");
     return `<div class="card"><div class="ch"><span class="t">${esc(g.name)}</span><span class="m">찾는 중 ${ds.length}명</span></div>
-      <div class="blegend"><span class="pill from">내놓음</span><span class="arrow">→</span><span class="pill to">받고 싶음</span></div>
       ${rows || `<div class="none">아직 교환을 찾는 학생이 없어요.</div>`}</div>`;
   }).join("") + `</div>`;
 }
