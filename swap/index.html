@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>과목 체포하겠어 · 선택과목 맞교환</title>
+<title>듣고 싶은 그 과목, 체포하겠어 · 선택과목 맞교환</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gaegu:wght@700&display=swap" rel="stylesheet">
@@ -58,7 +58,8 @@
   .apphead{ position:sticky; top:0; z-index:20; background:rgba(255,255,255,.96); backdrop-filter:blur(6px); border-bottom:1px solid var(--line2); }
   .apphead .in{ max-width:720px; margin:0 auto; padding:12px 16px 6px; display:flex; align-items:center; justify-content:space-between; gap:10px; }
   .ttl{ font-family:var(--disp); font-size:1.35rem; letter-spacing:-.02em; line-height:1.1; color:var(--navy); }
-  .ttl .a{ color:var(--ink); font-family:"Pretendard",sans-serif; font-weight:700; font-size:.92rem; margin-right:4px; }
+  .ttl .a{ color:var(--ink); font-family:"Pretendard",sans-serif; font-weight:700; font-size:.85rem; margin-right:2px; white-space:nowrap; }
+  .ttl .b{ white-space:nowrap; }
   .ttl .b{ display:inline-block; transform:skewX(-10deg); }
   .who{ display:block; font-family:"Pretendard",sans-serif; font-size:.76rem; color:var(--muted); font-weight:600; margin-top:3px; }
   .outbtn{ border:1px solid var(--line2); background:var(--surface); color:var(--body); border-radius:999px; padding:6px 12px; font-size:.8rem; font-weight:700; cursor:pointer; white-space:nowrap; }
@@ -278,7 +279,7 @@
 <div id="app" style="display:none;">
   <div class="apphead">
     <div class="in">
-      <div class="ttl"><span class="a">과목</span> <span class="b">체포하겠어</span><span class="who" id="who"></span></div>
+      <div class="ttl"><span class="a">듣고 싶은 그 과목,</span> <span class="b">체포하겠어</span><span class="who" id="who"></span></div>
       <button class="outbtn" id="outBtn">나가기</button>
     </div>
     <div class="tabbar" id="tabbar"></div>
