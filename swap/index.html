@@ -313,7 +313,7 @@
         <span class="sp"></span>
         <button class="btn ghost" id="xlsBtn">⬇ 엑셀 다운로드</button>
       </div>
-      <div class="tscroll"><table class="ttbl"><thead><tr><th>학번</th><th>이름</th><th>학기</th><th>내놓을 과목</th><th>받고 싶은 과목</th><th>상태</th><th>맞교환 상대</th><th></th></tr></thead><tbody id="tBody"></tbody></table></div>
+      <div class="tscroll"><table class="ttbl"><thead><tr><th>학번</th><th>이름</th><th>학기</th><th>내놓고 싶은 과목</th><th>받고 싶은 과목</th><th>상태</th><th>맞교환 상대</th><th></th></tr></thead><tbody id="tBody"></tbody></table></div>
     </div>
 
     <!-- 교사: 과목 설정 -->
@@ -553,7 +553,7 @@ function cardHtml(g){
     const ms = r.status==="open" ? matchesOf(r) : [];
     const nIn = ms.filter(m=>{ const q=reqAll[reqKey(m.id,r.id)]; return q&&q.status==="sent"&&!dealOf(r.id,m.id); }).length;
     const head=`<div class="ch"><span class="t">${esc(g.name)}</span>${nIn?`<span class="inbox">받은 요청 ${nIn}</span>`:`<span class="st ${stateOf(r)[0]}">${stateOf(r)[1]}</span>`}</div>
-      <div class="sum"><div class="lb">내놓을 과목</div><div class="flow">${r.from.map(t=>`<span class="pill from">${esc(t)}</span>`).join("")}</div><div class="lb">받고 싶은 과목</div><div class="flow">${r.to.map(t=>`<span class="pill to">${esc(t)}</span>`).join("")}</div></div>`;
+      <div class="sum"><div class="lb">내놓고 싶은 과목</div><div class="flow">${r.from.map(t=>`<span class="pill from">${esc(t)}</span>`).join("")}</div><div class="lb">받고 싶은 과목</div><div class="flow">${r.to.map(t=>`<span class="pill to">${esc(t)}</span>`).join("")}</div></div>`;
     let body="";
     if(r.status==="done"){
       const pid=partnerOf(r.id), p=pid?demand.find(x=>x.id===pid):null;
@@ -581,10 +581,10 @@ function cardHtml(g){
   const toChips=g.courses.map(c=>`<button class="chip ${d.to.has(c)?"to":""}" data-to="${esc(c)}" ${(!gateOpen||d.from.has(c))?"disabled":""}>${esc(c)}</button>`).join("");
   return `<div class="card" data-g="${g.id}">
     <div class="ch"><span class="t">${esc(g.name)}</span></div>
-    <div class="step"><span class="n" style="background:#4a5170">1</span><span>내놓을 과목<span class="hint">지금 신청된 과목 중 빼고 싶은 것 (학점제 프로그램에서 확인)</span></span></div><div class="chips">${fromChips}</div>
+    <div class="step"><span class="n" style="background:#4a5170">1</span><span>내놓고 싶은 과목<span class="hint">지금 신청된 과목 중 빼고 싶은 것 (학점제 프로그램에서 확인)</span></span></div><div class="chips">${fromChips}</div>
     <div class="step"><span class="n" style="background:var(--navy)">2</span><span>받고 싶은 과목<span class="hint">대신 듣고 싶은 것 (여러 개 가능)</span></span></div><div class="chips">${toChips}</div>
     <div class="row"><button class="btn main" data-act="save" ${(!gateOpen||!d.from.size||!d.to.size)?"disabled":""}>${r?"수정 저장":"등록하기"}</button>${r?`<button class="btn ghost" data-act="cancelEdit">취소</button>`:""}</div>
-    <div class="msg">${!gateOpen?"":!d.from.size?"① 내놓을 과목부터 눌러 주세요.":!d.to.size?"② 받고 싶은 과목을 눌러 주세요.":""}</div></div>`;
+    <div class="msg">${!gateOpen?"":!d.from.size?"① 내놓고 싶은 과목부터 눌러 주세요.":!d.to.size?"② 받고 싶은 과목을 눌러 주세요.":""}</div></div>`;
 }
 function rowHtml(r,m){
   const out=reqAll[reqKey(r.id,m.id)], inn=reqAll[reqKey(m.id,r.id)];
@@ -637,7 +637,7 @@ function bindCard(g){
   el.querySelectorAll("[data-from]").forEach(b=>b.onclick=()=>{
     const d=draft[g.id], c=b.dataset.from;
     if(d.from.has(c)) d.from.delete(c);
-    else { if(d.from.size>=4){ msg.className="msg err"; msg.textContent="내놓을 과목은 최대 4개(택4)까지예요."; return; } d.from.add(c); }
+    else { if(d.from.size>=4){ msg.className="msg err"; msg.textContent="내놓고 싶은 과목은 최대 4개(택4)까지예요."; return; } d.from.add(c); }
     renderMine();
   });
   el.querySelectorAll("[data-to]").forEach(b=>b.onclick=()=>{ const d=draft[g.id], c=b.dataset.to; d.to.has(c)?d.to.delete(c):d.to.add(c); renderMine(); });
@@ -761,7 +761,7 @@ function renderAdmin(){
 }
 $("xlsBtn").onclick=()=>{
   const rows=adminRows(); const wb=XLSX.utils.book_new();
-  const head=["학번","반","번호","이름","학기","내놓을 과목","받고 싶은 과목","상태","약속한 교환(주는→받는)","맞교환 가능 상대"];
+  const head=["학번","반","번호","이름","학기","내놓고 싶은 과목","받고 싶은 과목","상태","약속한 교환(주는→받는)","맞교환 가능 상대"];
   const line=r=>{ const p=parseSid(r.sid); return [r.sid,p.cls,p.no,r.name,r.sem,r.from.join(", "),r.to.join(", "),stateOf(r)[1],(r.ms[0]&&r.ms[0].pair)?`${r.ms[0].pair[0]} → ${r.ms[0].pair[1]}`:"",r.ms.map(m=>`${m.studentId} ${m.name}${m.deal?"(약속)":""}`).join(", ")]; };
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head,...rows.map(line)]), "전체");
   groups.forEach(g=>{ const rs=rows.filter(r=>r.g===g.id); XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([head,...rs.map(line)]), `${g.sem} ${g.name}`.replace(/[\\/?*\[\]:]/g,"·").slice(0,31)); });
