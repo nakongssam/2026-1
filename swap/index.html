@@ -111,6 +111,13 @@
   /* 카드 */
   .gcards{ display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
   #mineCards{ grid-template-columns:1fr; }
+  .brow{ display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 10px; padding:9px 0; border-bottom:1px solid var(--line); }
+  .brow:last-child{ border-bottom:none; }
+  .bflow{ display:flex; flex-wrap:wrap; align-items:center; gap:4px; }
+  .bn{ font-weight:800; color:var(--ink); font-size:.9rem; white-space:nowrap; }
+  .bwho{ grid-column:1 / -1; font-size:.78rem; color:var(--muted); }
+  .blegend{ display:flex; align-items:center; gap:5px; font-size:.75rem; margin:2px 0 6px; opacity:.8; }
+  .blegend .pill{ font-size:.72rem; padding:2px 8px; }
   .board2{ grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); }
   .dtbl td.n.clk{ cursor:pointer; color:var(--navy); text-decoration:underline; text-underline-offset:3px; }
   .dtbl td.n.clk.on{ background:var(--blue-soft); }
@@ -652,36 +659,29 @@ async function loadContact(cid,row){
 }
 
 /* ===== 과목별 수요 ===== */
-let boardOpen=null; // 교사: 펼친 칸 "gid|과목|out/in"
 function renderBoard(){
   $("semBoard").style.display="none";
-  $("boardNote").textContent = role==="teacher" ? "숫자를 누르면 해당 학생 이름이 보여요. (교사 화면에서만)" : "교환을 찾는 중인 학생 수예요. 이름은 보이지 않아요.";
-  const open=demand.filter(d=>d.status==="open");
   const isT=role==="teacher";
+  $("boardNote").textContent = isT ? "학생별 신청을 묶어서 보여줘요. (교사 화면에서는 이름도 보여요)" : "누가 어떤 과목을 내놓고 무엇을 원하는지 보여줘요. 이름은 보이지 않아요.";
+  const open=demand.filter(d=>d.status==="open");
   $("boardBody").innerHTML = `<div class="gcards board2">` + groups.map(g=>{
     const ds=open.filter(d=>d.g===g.id);
-    const out={}, inn={};
-    ds.forEach(d=>{ d.from.forEach(f=>(out[f] ||= []).push(d)); d.to.forEach(t=>(inn[t] ||= []).push(d)); });
-    const mx=Math.max(1,...g.courses.map(c=>Math.max((out[c]||[]).length,(inn[c]||[]).length)));
-    const cell=(c,kind,arr,color)=>{
-      const n=arr.length, key=`${g.id}|${c}|${kind}`;
-      const clk = isT && n ? ` data-bk="${esc(key)}" class="n clk${boardOpen===key?" on":""}"` : ` class="n ${n?"":"z"}"`;
-      return `<td${clk}>${n}<div class="bar"><i style="width:${n/mx*100}%;background:${color}"></i></div></td>`;
-    };
-    const rows=g.courses.map(c=>{
-      let tr=`<tr><td>${esc(c)}</td>${cell(c,"out",out[c]||[],"#8a90a8")}${cell(c,"in",inn[c]||[],"var(--navy)")}</tr>`;
-      if(isT && boardOpen && boardOpen.startsWith(`${g.id}|${c}|`)){
-        const kind=boardOpen.split("|")[2], arr=(kind==="out"?out[c]:inn[c])||[];
-        const names=arr.map(d=>contacts[d.id]).filter(Boolean).sort((x,y)=>String(x.studentId).localeCompare(String(y.studentId)))
-          .map(x=>`<span class="who2">${esc(x.studentId)} ${esc(x.name)}</span>`).join("");
-        tr+=`<tr class="whorow"><td colspan="3"><div class="wl">${kind==="out"?"내놓은 학생":"받고 싶은 학생"}</div>${names||"—"}</td></tr>`;
-      }
-      return tr;
+    const ord=(c)=>g.courses.indexOf(c);
+    const key=(d)=>[...d.from].sort((x,y)=>ord(x)-ord(y)).join("|")+"→"+[...d.to].sort((x,y)=>ord(x)-ord(y)).join("|");
+    const grp={};
+    ds.forEach(d=>{ const k=key(d); (grp[k] ||= []).push(d); });
+    const rows=Object.entries(grp).sort((x,y)=>{
+      const fx=x[0].split("→")[0].split("|")[0], fy=y[0].split("→")[0].split("|")[0];
+      return ord(fx)-ord(fy) || y[1].length-x[1].length;
+    }).map(([k,arr])=>{
+      const [f,t]=k.split("→");
+      const names = isT ? `<div class="bwho">${arr.map(d=>contacts[d.id]).filter(Boolean).map(c=>`${esc(c.studentId)} ${esc(c.name)}`).join(" · ")}</div>` : "";
+      return `<div class="brow"><div class="bflow">${f.split("|").map(x=>`<span class="pill from">${esc(x)}</span>`).join("")}<span class="arrow">→</span>${t.split("|").map(x=>`<span class="pill to">${esc(x)}</span>`).join("")}</div><span class="bn">${arr.length}명</span>${names}</div>`;
     }).join("");
     return `<div class="card"><div class="ch"><span class="t">${esc(g.name)}</span><span class="m">찾는 중 ${ds.length}명</span></div>
-      <table class="dtbl"><thead><tr><th>과목</th><th style="text-align:center">내놓음</th><th style="text-align:center">받고 싶음</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+      <div class="blegend"><span class="pill from">내놓음</span><span class="arrow">→</span><span class="pill to">받고 싶음</span></div>
+      ${rows || `<div class="none">아직 교환을 찾는 학생이 없어요.</div>`}</div>`;
   }).join("") + `</div>`;
-  if(isT) $("boardBody").querySelectorAll("[data-bk]").forEach(td=>td.onclick=()=>{ boardOpen = boardOpen===td.dataset.bk?null:td.dataset.bk; renderBoard(); });
 }
 
 /* ===== 교사: 신청 현황 ===== */
