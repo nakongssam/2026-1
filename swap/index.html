@@ -77,10 +77,18 @@
   .howto ol{ margin:6px 0 0; padding-left:18px; }
   .howto li{ margin:4px 0; }
   .howto b{ color:var(--ink); }
-  .must{ background:#fff3f1; border:2px solid var(--red); border-radius:16px; padding:14px 16px; margin-bottom:16px; color:var(--ink); }
-  .must .mh{ display:flex; align-items:center; gap:6px; font-weight:900; color:var(--red); font-size:1.02rem; margin-bottom:4px; }
-  .must .mb{ font-size:.95rem; line-height:1.55; font-weight:600; }
-  .must .mb b{ color:var(--red); }
+  .must{ background:var(--surface); border:1px solid var(--line); border-left:4px solid var(--red); border-radius:14px; padding:13px 16px; margin-bottom:14px; color:var(--body); }
+  .must .mh{ font-weight:800; color:var(--red); font-size:.98rem; margin-bottom:3px; }
+  .must .mb{ font-size:.92rem; line-height:1.55; }
+  .must .mb b{ color:var(--ink); }
+  .must details{ margin-top:8px; font-size:.86rem; }
+  .must summary{ cursor:pointer; color:var(--navy); font-weight:700; list-style:none; }
+  .must summary::-webkit-details-marker{ display:none; }
+  .must summary::after{ content:" ▾"; }
+  .must details[open] summary::after{ content:" ▴"; }
+  .must ol{ margin:8px 0 6px; padding-left:18px; } .must li{ margin:3px 0; }
+  .must p{ margin:6px 0 0; color:var(--muted); line-height:1.6; }
+  .must .warn{ color:var(--red); }
   .gatewrap .must{ margin:18px 0 0; max-width:34em; }
   .howto.notice{ background:#fffaf0; border-color:#f3dcae; }
   .howto.notice .ht{ color:#a66f00; }
@@ -211,7 +219,7 @@
       <h1 class="gtitle">체포하겠어</h1>
       <div class="arrest">Subject under arrest</div>
       <p class="gdesc">바꾸고 싶은 과목을 올리면<br><b>반대로 바꾸고 싶은 친구</b>를 찾아줘요.</p>
-      <div class="must"><div class="mh">⚠️ 앱에서 바뀌는 건 없어요!</div><div class="mb">여기서는 바꿀 친구만 찾아요. 실제로 바꾸려면 <b>두 사람 모두 선택과목 변경 신청서</b>를 써서 <b>1월&nbsp;4일(월)까지</b> 1층 교무센터1 조민영 선생님께 내야 해요.</div></div>
+      <div class="must"><div class="mh">⚠️ 앱에서 바뀌는 건 없어요</div><div class="mb">실제 변경은 <b>둘 다 변경 신청서</b>를 <b>1월&nbsp;4일(월)까지</b> 내야 해요.</div></div>
     </div>
     <div class="gcard">
       <span class="sticker">Identification</span>
@@ -231,7 +239,6 @@
       <div class="err" id="gateErr"></div>
     </div>
   </div>
-  <div class="gfoot"><span>실제 변경은 둘 다 <b style="color:var(--ink)">변경 신청서</b>를 내야 해요 (1월&nbsp;4일까지)</span></div>
 </div>
 
 <!-- 앱 -->
@@ -247,23 +254,19 @@
     <!-- 학생: 내 교환 -->
     <div class="panel" id="pMine">
       <div class="banner" id="banner" style="display:none"></div>
-      <div class="must"><div class="mh">⚠️ 앱에서 바뀌는 건 없어요!</div><div class="mb">여기서는 바꿀 친구만 찾아요. 실제로 바꾸려면 <b>두 사람 모두 선택과목 변경 신청서</b>를 써서 <b>1월&nbsp;4일(월)까지</b> 1층 교무센터1 조민영 선생님께 내야 해요.</div></div>
-      <div class="howto">
-        <div class="ht">이렇게 하면 돼요</div>
-        <ol>
-          <li><b class="k-from">내놓을 과목</b>, <b class="k-to">받고 싶은 과목</b>을 눌러 등록</li>
-          <li>맞는 친구가 생기면 <b>반·이름</b>이 아래에 바로 떠요.</li>
-          <li>둘 다 <b>변경 신청서</b> 제출하고 <b>[교환 완료]</b>!</li>
-        </ol>
-      </div>
-      <div class="howto notice">
-        <div class="ht">꼭 확인하세요</div>
-        <ul>
-          <li>신청서는 <b>담임선생님께</b> 받아요. <b>담임·보호자·학생 서명</b>이 모두 있어야 해요.</li>
-                    <li>신청서를 내면 <b>다시 바꿀 수 없어요.</b> 사유가 타당해야 하고, 인원·시간표 때문에 안 될 수도 있어요.</li>
-          <li>결과는 1월 8일 방학 전에 담임선생님이 알려줘요.</li>
-          <li class="warn">바꿔 주는 대가로 돈·물건을 요구하거나 억지로 바꾸게 하면 <b>학교폭력</b>이 될 수 있어요.</li>
-        </ul>
+      <div class="must">
+        <div class="mh">⚠️ 앱에서 바뀌는 건 없어요</div>
+        <div class="mb">맞는 친구를 찾으면 <b>둘 다 변경 신청서</b>를 <b>1월&nbsp;4일(월)까지</b> 내야 해요.</div>
+        <details>
+          <summary>신청 방법·주의사항 보기</summary>
+          <ol>
+            <li>내놓을 과목과 받고 싶은 과목을 골라 등록해요.</li>
+            <li>맞는 친구가 생기면 반·이름이 떠요. <b>[교환하자!]</b>로 요청해요.</li>
+            <li>신청서는 담임선생님께 받고, <b>담임·보호자·학생 서명</b>을 받아요.</li>
+            <li>1층 교무센터1 <b>조민영 선생님</b>께 둘 다 제출해요.</li>
+          </ol>
+          <p>· 제출 후에는 다시 바꿀 수 없어요. 인원·시간표에 따라 안 될 수도 있어요.<br>· 결과는 1월 8일 전에 담임선생님이 알려줘요.<br><span class="warn">· 대가를 요구하거나 억지로 바꾸게 하면 학교폭력이 될 수 있어요.</span></p>
+        </details>
       </div>
       <div class="semtabs" id="semMine"></div>
       <div class="gcards" id="mineCards"><div class="empty">불러오는 중…</div></div>
@@ -490,8 +493,8 @@ function renderMine(){
   // 한마디 입력 중에는 화면을 다시 그리지 않음 (입력 끊김 방지)
   const ae=document.activeElement;
   if(ae && ae.matches && ae.matches("[data-note]")){ if(!ae.dataset.wait){ ae.dataset.wait="1"; ae.addEventListener("blur",()=>setTimeout(renderMine,50),{once:true}); } return; }
-  const b=$("banner"); b.style.display="block";
-  b.className = "banner "+(gateOpen?"open":"closed");
+  const b=$("banner");
+  b.className = "banner closed"; b.style.display = gateOpen ? "none" : "flex";
   b.textContent = gateOpen ? "지금 신청할 수 있어요" : "지금은 새로 신청할 수 없어요 (확인·완료·취소는 가능)";
   semMine = semTabs($("semMine"), semMine, v=>semMine=v);
   const list=groups.filter(g=>g.sem===semMine);
